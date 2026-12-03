@@ -1,11 +1,35 @@
 {
   "name": "@fastmotion/fonts",
-  "version": "0.0.0",
-  "description": "Curated open-source fonts (OFL) for fastmotion, loaded so renders never capture a fallback font.",
+  "version": "0.1.0",
+  "description": "Curated open-source fonts (SIL OFL) for fastmotion, loaded so renders never use a fallback font.",
+  "keywords": [
+    "fonts",
+    "video",
+    "fastmotion"
+  ],
   "license": "MIT",
+  "author": "tahabisgin",
+  "homepage": "https://github.com/tahavsn/fastmotion#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tahavsn/fastmotion.git",
+    "directory": "packages/fonts"
+  },
+  "bugs": {
+    "url": "https://github.com/tahavsn/fastmotion/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
-  "scripts": { "typecheck": "tsc --noEmit" },
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "prepack": "cp ../../LICENSE LICENSE"
+  },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
     "@fontsource-variable/dm-sans": "^5.3.0",
@@ -21,6 +45,18 @@
     "@fontsource-variable/space-grotesk": "^5.3.0",
     "@fontsource/instrument-serif": "^5.3.0"
   },
-  "peerDependencies": { "@fastmotion/core": "workspace:*" },
-  "devDependencies": { "@fastmotion/core": "workspace:*" }
+  "peerDependencies": {
+    "@fastmotion/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@fastmotion/core": "workspace:*"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
 }

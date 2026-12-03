@@ -1,14 +1,35 @@
 {
   "name": "@fastmotion/quality",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Pacing analysis, lint and review for fastmotion videos.",
+  "keywords": [
+    "video",
+    "lint",
+    "pacing",
+    "review"
+  ],
   "license": "MIT",
+  "author": "tahabisgin",
+  "homepage": "https://github.com/tahavsn/fastmotion#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tahavsn/fastmotion.git",
+    "directory": "packages/quality"
+  },
+  "bugs": {
+    "url": "https://github.com/tahavsn/fastmotion/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "prepack": "cp ../../LICENSE LICENSE"
   },
   "dependencies": {
     "@fastmotion/core": "workspace:*",
@@ -19,5 +40,13 @@
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "@types/react": "^19.0.0"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }

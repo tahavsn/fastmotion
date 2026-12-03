@@ -1,14 +1,38 @@
 {
   "name": "fastmotion",
-  "version": "0.0.0",
-  "description": "Fast, smooth product motion videos, written by your coding agent.",
+  "version": "0.1.0",
+  "description": "Fast, smooth product motion videos, written by your coding agent (Claude Code, Codex).",
+  "keywords": [
+    "video",
+    "motion",
+    "product-launch",
+    "claude-code",
+    "codex",
+    "agent-skill",
+    "react",
+    "animation"
+  ],
   "license": "MIT",
+  "author": "tahabisgin",
+  "homepage": "https://github.com/tahavsn/fastmotion#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tahavsn/fastmotion.git",
+    "directory": "packages/cli"
+  },
+  "bugs": {
+    "url": "https://github.com/tahavsn/fastmotion/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "type": "module",
   "bin": {
     "fastmotion": "./bin/fastmotion.js"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "prepack": "cp ../../README.md README.md && cp ../../LICENSE LICENSE"
   },
   "dependencies": {
     "@fastmotion/renderer": "workspace:*",
@@ -21,7 +45,8 @@
   },
   "exports": {
     ".": "./src/browser.ts",
-    "./fonts": "./src/fonts.ts"
+    "./fonts": "./src/fonts.ts",
+    "./package.json": "./package.json"
   },
   "peerDependencies": {
     "react": "^19.0.0",
@@ -31,7 +56,9 @@
     "bin",
     "src",
     "skill",
-    "templates"
+    "templates",
+    "README.md",
+    "LICENSE"
   ],
   "devDependencies": {
     "@fastmotion/quality": "workspace:*"

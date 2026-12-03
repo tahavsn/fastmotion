@@ -1,11 +1,37 @@
 {
   "name": "@fastmotion/kit",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Motion primitives for product videos: text, camera, cursor, AI chat, payoffs, devices, transitions.",
+  "keywords": [
+    "animation",
+    "motion-design",
+    "react",
+    "video",
+    "product-video"
+  ],
   "license": "MIT",
+  "author": "tahabisgin",
+  "homepage": "https://github.com/tahavsn/fastmotion#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tahavsn/fastmotion.git",
+    "directory": "packages/kit"
+  },
+  "bugs": {
+    "url": "https://github.com/tahavsn/fastmotion/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
-  "scripts": { "typecheck": "tsc --noEmit" },
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "prepack": "cp ../../LICENSE LICENSE"
+  },
   "peerDependencies": {
     "@fastmotion/core": "workspace:*",
     "react": "^19.0.0"
@@ -14,5 +40,13 @@
     "@fastmotion/core": "workspace:*",
     "@types/react": "^19.0.0",
     "react": "^19.1.0"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }

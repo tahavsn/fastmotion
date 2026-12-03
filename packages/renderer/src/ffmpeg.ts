@@ -64,7 +64,9 @@ export class FrameEncoder {
     await this.exited;
   }
 
+  /** Abort after an error elsewhere; the encoder's own exit is then expected, not an error. */
   kill() {
+    this.exited.catch(() => undefined);
     this.proc.kill("SIGKILL");
   }
 }

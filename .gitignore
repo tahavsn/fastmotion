@@ -10,3 +10,5 @@ out/
 # Beat-grid check files from `fastmotion beats --check`
 *.beats-check.wav
 examples/gallery/.recipes-test/
+packages/*/LICENSE
+packages/cli/README.md

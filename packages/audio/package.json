@@ -1,12 +1,45 @@
 {
   "name": "@fastmotion/audio",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Beat detection, synthesized sound effects and deterministic mixing for fastmotion.",
+  "keywords": [
+    "beat-detection",
+    "audio",
+    "sfx",
+    "video"
+  ],
   "license": "MIT",
+  "author": "tahabisgin",
+  "homepage": "https://github.com/tahavsn/fastmotion#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tahavsn/fastmotion.git",
+    "directory": "packages/audio"
+  },
+  "bugs": {
+    "url": "https://github.com/tahavsn/fastmotion/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
-  "scripts": { "typecheck": "tsc --noEmit" },
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "prepack": "cp ../../LICENSE LICENSE"
+  },
   "dependencies": {
     "@fastmotion/core": "workspace:*"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }
