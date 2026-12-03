@@ -48,3 +48,25 @@ describe("renderer", () => {
     await expect(r.still(0, "cinema")).rejects.toThrow(/landscape, vertical/);
   });
 });
+
+describe("renderer with fonts + camera", () => {
+  const gallery = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../examples/gallery/composition.tsx");
+  let r: Renderer;
+  beforeAll(async () => {
+    r = await Renderer.start(gallery);
+  });
+  afterAll(async () => {
+    await r?.close();
+  });
+
+  it("is deterministic across camera layout passes, custom fonts and confetti", async () => {
+    // 175: camera zoom with cursor (prompt scene); 470: phone push-in with confetti.
+    for (const f of [175, 470]) {
+      const a = await r.still(f, "landscape");
+      await r.still(f + 37, "landscape");
+      const b = await r.still(f, "landscape");
+      expect(sha(b.png), `frame ${f}`).toBe(sha(a.png));
+    }
+  });
+});
+

@@ -63,8 +63,8 @@ async function main() {
   switch (command) {
     case "dev": {
       const s = await startServer(entry, { port: values.port ? Number(values.port) : 3210 });
-      console.log(`Preview: ${s.url}`);
-      for (const name of ["landscape", "vertical"]) console.log(`  ${s.url}?format=${name}`);
+      console.log(`fastmotion studio → ${s.url}`);
+      console.log(`  Space play · ←/→ frame · Shift+←/→ second · L loop · 1/2/3 speed`);
       return; // keep the server running
     }
 

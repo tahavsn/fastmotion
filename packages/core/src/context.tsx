@@ -57,6 +57,11 @@ export interface FormatInfo {
   isLandscape: boolean;
   /** Shorter side in px. Use it to size type so it reads the same in every format. */
   unit: number;
+  /**
+   * Choose a value per format: pick({ landscape: 0.5, vertical: 0.85 }).
+   * Lookup order: the format's name, then its orientation (landscape/vertical/square), then `default`.
+   */
+  pick<T>(values: { [format: string]: T | undefined; default?: T }): T;
 }
 
 /** Layout info for the format being rendered. Components use it to rearrange, not just scale. */
@@ -71,6 +76,12 @@ export function useFormat(): FormatInfo {
       isVertical: height > width,
       isLandscape: width > height,
       unit: Math.min(width, height),
+      pick<T>(values: { [format: string]: T | undefined; default?: T }): T {
+        const orientation = height > width ? "vertical" : width > height ? "landscape" : "square";
+        const v = values[format] ?? values[orientation] ?? values.default;
+        if (v === undefined) throw new Error(`pick(): no value for format "${format}" (${orientation}) and no default`);
+        return v;
+      },
     }),
     [format, width, height],
   );
