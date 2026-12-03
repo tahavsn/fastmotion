@@ -7,6 +7,7 @@ declare global {
       formats: Record<string, { width: number; height: number }>;
       seek(frame: number): Promise<void>;
       cues(): import("@fastmotion/core").Cue[];
+      sequences(): import("@fastmotion/core").SequenceInfo[];
     };
     __fastmotionError?: string;
   }

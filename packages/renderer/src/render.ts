@@ -5,7 +5,7 @@ import { chromium, type Browser } from "playwright";
 import { startServer, type StartedServer } from "./server.js";
 import { FrameEncoder, concatSegments } from "./ffmpeg.js";
 import "./page-globals.js";
-import type { AudioSettings, Cue } from "@fastmotion/core";
+import type { AudioSettings, Cue, SequenceInfo } from "@fastmotion/core";
 import { buildSoundtrack, muxAudio } from "./soundtrack.js";
 
 export interface CompositionMeta {
@@ -26,6 +26,8 @@ export interface RenderOptions {
   outDir?: string;
   /** Half resolution and faster encoding, for quick review. */
   draft?: boolean;
+  /** Capture at this scale (e.g. 0.25) for fast analysis renders. Implies draft encoding. */
+  scale?: number;
   /** Number of parallel browser pages. */
   workers?: number;
   /** Render only frames [start, end). */
@@ -71,13 +73,13 @@ async function openPage(browser: Browser, url: string, format: string | undefine
    * Seek, then capture through CDP directly. That is about 5× faster than page.screenshot(),
    * which adds its own waits and re-encodes. PNG is lossless (finals); JPEG is for drafts.
    */
-  const capture = async (frame: number, kind: ImageKind = "png"): Promise<Buffer> => {
+  const capture = async (frame: number, kind: ImageKind = "png", scale = 1): Promise<Buffer> => {
     await page.evaluate((f) => window.__fastmotion!.seek(f), frame);
     const { data } = await cdp.send("Page.captureScreenshot", {
       format: kind,
       ...(kind === "jpeg" ? { quality: 92 } : {}),
       optimizeForSpeed: true,
-      clip: { x: 0, y: 0, width: meta.width, height: meta.height, scale: 1 },
+      clip: { x: 0, y: 0, width: meta.width, height: meta.height, scale },
     });
     return Buffer.from(data, "base64");
   };
@@ -165,11 +167,13 @@ export class Renderer {
           const opened = await openPage(this.browser, this.server.url, format, size);
           meta = opened.meta;
           const seg = path.join(tmp, `seg-${String(i).padStart(3, "0")}.mp4`);
-          const kind: ImageKind = opts.draft ? "jpeg" : "png";
-          const enc = new FrameEncoder({ fps: meta.fps, output: seg, draft: opts.draft, crf: opts.crf, input: kind });
+          const scaled = opts.scale !== undefined && opts.scale !== 1;
+          const kind: ImageKind = opts.draft || scaled ? "jpeg" : "png";
+          // A scaled capture is already small: encode it as is, no further halving.
+          const enc = new FrameEncoder({ fps: meta.fps, output: seg, draft: opts.draft && !scaled, crf: scaled ? 23 : opts.crf, input: kind });
           try {
             for (let f = a; f < b; f++) {
-              await enc.write(await opened.capture(f, kind));
+              await enc.write(await opened.capture(f, kind, opts.scale ?? 1));
               if (opened.errors.length) throw new Error(`Error at frame ${f}: ${opened.errors.join("\n")}`);
               done++;
               opts.onProgress?.({ format, done, total });
@@ -198,6 +202,32 @@ export class Renderer {
       await rm(tmp, { recursive: true, force: true });
     }
     return { format, file, meta, seconds: (performance.now() - t0) / 1000, frames: total, audio: audioInfo };
+  }
+
+  /**
+   * Seek to each frame and run `check` in the page (it must be self-contained: it's
+   * serialized). Returns one result per frame, plus every sequence and cue the page saw.
+   */
+  async inspect<A, R>(format: string, frames: number[], check: (arg: A) => R, arg: A): Promise<{ results: Array<{ frame: number; result: R }>; sequences: SequenceInfo[]; meta: CompositionMeta }> {
+    const probe = await this.formats();
+    const size = probe.formats[format];
+    if (!size) throw new Error(`Unknown format "${format}". Available: ${Object.keys(probe.formats).join(", ")}`);
+    const { page, meta, errors } = await openPage(this.browser, this.server.url, format, size);
+    try {
+      // Check functions are serialized from Node; esbuild (tsx, vitest) may wrap named functions
+      // in a __name() helper that doesn't exist in the page. A no-op shim makes them portable.
+      await page.evaluate("globalThis.__name = globalThis.__name || ((f) => f)");
+      const results: Array<{ frame: number; result: R }> = [];
+      for (const frame of frames) {
+        await page.evaluate((f) => window.__fastmotion!.seek(f), frame);
+        if (errors.length) throw new Error(`Error at frame ${frame}: ${errors.join("\n")}`);
+        results.push({ frame, result: (await page.evaluate(check as (a: unknown) => unknown, arg)) as R });
+      }
+      const sequences = await page.evaluate(() => window.__fastmotion!.sequences());
+      return { results, sequences, meta };
+    } finally {
+      await page.close();
+    }
   }
 
   async close() {

@@ -8,9 +8,9 @@ import { useTheme, usePress } from "@fastmotion/kit";
 export function Notification({ from, text, color }: { from: string; text: string; color: string }) {
   const t = useTheme();
   const { unit } = useFormat();
-  const fs = unit * 0.019;
+  const fs = unit * 0.026;
   return (
-    <div style={{ display: "flex", gap: fs * 0.7, alignItems: "center", width: unit * 0.36, padding: fs * 0.8, borderRadius: fs * 1.1, background: "rgba(28,28,32,0.92)", boxShadow: "0 20px 50px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.06) inset", fontFamily: t.fonts.text, color: "#fff" }}>
+    <div style={{ display: "flex", gap: fs * 0.7, alignItems: "center", width: unit * 0.44, padding: fs * 0.8, borderRadius: fs * 1.1, background: "rgba(28,28,32,0.92)", boxShadow: "0 20px 50px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.06) inset", fontFamily: t.fonts.text, color: "#fff" }}>
       <div style={{ flex: "none", width: fs * 2.1, height: fs * 2.1, borderRadius: fs * 0.55, background: color, display: "grid", placeItems: "center", fontWeight: 700, fontSize: fs * 0.95 }}>{from[0]}</div>
       <div style={{ minWidth: 0 }}>
         <div style={{ fontWeight: 600, fontSize: fs }}>{from}</div>

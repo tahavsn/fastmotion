@@ -17,7 +17,8 @@ export interface EncoderOptions {
  * falls back to BT.601, which shifts colors (brand colors come out wrong).
  */
 function videoFilter(draft: boolean): string {
-  const size = draft ? "w=trunc(iw/4)*2:h=trunc(ih/4)*2:flags=lanczos:" : "";
+  // Always even dimensions (H.264 4:2:0 needs them); drafts are half size.
+  const size = draft ? "w=trunc(iw/4)*2:h=trunc(ih/4)*2:flags=lanczos:" : "w=trunc(iw/2)*2:h=trunc(ih/2)*2:";
   return `scale=${size}in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p`;
 }
 

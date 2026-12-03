@@ -111,12 +111,29 @@ export interface SequenceProps {
   style?: CSSProperties;
   /** Shows in the studio timeline and in lint output. */
   name?: string;
+  /** "scene" marks a top-level scene (set by Series); lint checks that scenes start on a beat. */
+  kind?: "scene" | "sequence";
+}
+
+export interface SequenceInfo {
+  name: string;
+  kind: "scene" | "sequence";
+  /** Absolute start frame. */
+  start: number;
+  duration: number;
+}
+
+const sequences = new Map<string, SequenceInfo>();
+
+/** Every sequence rendered so far in this page (read by lint). */
+export function collectSequences(): SequenceInfo[] {
+  return [...sequences.values()].sort((a, b) => a.start - b.start);
 }
 
 const fill: CSSProperties = { position: "absolute", inset: 0 };
 
 /** Shifts time for its children and only mounts them while active. */
-export function Sequence({ from = 0, duration, children, layout = "fill", style, name }: SequenceProps) {
+export function Sequence({ from = 0, duration, children, layout = "fill", style, name, kind = "sequence" }: SequenceProps) {
   const parent = useContext(TimelineContext);
   const { fps } = useVideoConfig();
   if (!parent) throw new Error("<Sequence> must be used inside a fastmotion composition");
@@ -126,6 +143,7 @@ export function Sequence({ from = 0, duration, children, layout = "fill", style,
   const length = duration === undefined ? remaining : Math.min(toFrames(duration, fps), remaining);
 
   const active = parent.absolute >= start && parent.absolute < start + length;
+  sequences.set(`${name ?? ""}@${start}`, { name: name ?? "", kind, start, duration: length });
   const value = useMemo(() => ({ absolute: parent.absolute, offset: start, duration: length }), [parent.absolute, start, length]);
   if (!active) return null;
 

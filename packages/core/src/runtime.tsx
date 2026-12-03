@@ -6,7 +6,7 @@ import { type CSSProperties } from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import type { Composition } from "./composition.js";
-import { TimelineContext, VideoConfigContext, type VideoConfig } from "./context.js";
+import { TimelineContext, VideoConfigContext, collectSequences, type VideoConfig, type SequenceInfo } from "./context.js";
 import { waitForPending } from "./delay.js";
 import { Studio } from "./studio.js";
 import { collectCues, type AudioSettings, type Cue } from "./audio.js";
@@ -19,6 +19,8 @@ export interface FastmotionHandle {
   seek(frame: number): Promise<void>;
   /** Sound-effect cues registered by every frame rendered so far in this page. */
   cues(): Cue[];
+  /** Sequences rendered so far in this page. */
+  sequences(): SequenceInfo[];
 }
 
 declare global {
@@ -90,5 +92,6 @@ export function mount(comp: Composition, el: HTMLElement | null = document.getEl
       await nextPaint();
     },
     cues: collectCues,
+    sequences: collectSequences,
   };
 }

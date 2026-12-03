@@ -152,7 +152,7 @@ export function Series({ children }: { children: ReactNode }) {
   return (
     <>
       {scenes.map((s, i) => (
-        <Sequence key={i} from={s.start} duration={s.length} name={s.props.name ?? `scene ${i + 1}`} style={{ zIndex: i }}>
+        <Sequence key={i} from={s.start} duration={s.length} name={s.props.name ?? `scene ${i + 1}`} kind="scene" style={{ zIndex: i }}>
           <SceneWrap plan={s} />
         </Sequence>
       ))}

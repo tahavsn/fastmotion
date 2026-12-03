@@ -9,7 +9,9 @@ export {
   useFormat,
   useVideoConfig,
   useSequenceDuration,
+  collectSequences,
   type SequenceProps,
+  type SequenceInfo,
   type VideoConfig,
   type FormatInfo,
 } from "./context.js";

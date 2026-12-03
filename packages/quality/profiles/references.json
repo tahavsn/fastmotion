@@ -1,0 +1,60 @@
+{
+  "description": "Pacing measured by `fastmotion analyze` on the reference videos used to calibrate fastmotion's targets. Numbers only; the videos are third-party and not distributed.",
+  "measuredWith": "analysis width 320px, event = >0.03% of pixels changing by >24 levels or mean change >0.6",
+  "references": {
+    "google-vids": {
+      "title": "Introducing Google Vids",
+      "duration": 86.77,
+      "longestMidHold": 0.57,
+      "endHold": 1.12,
+      "heldPct": 1,
+      "eventPct": 87,
+      "cutsPerMinute": 17.98
+    },
+    "langease": {
+      "title": "LangEase SaaS launch ad",
+      "duration": 33.09,
+      "longestMidHold": 0.23,
+      "endHold": 3.02,
+      "heldPct": 9,
+      "eventPct": 90,
+      "cutsPerMinute": 0
+    },
+    "peko": {
+      "title": "Peko SaaS explainer",
+      "duration": 56.05,
+      "longestMidHold": 2,
+      "endHold": 4.05,
+      "heldPct": 16,
+      "eventPct": 73,
+      "cutsPerMinute": 7.49
+    },
+    "apple-creator-studio": {
+      "title": "Introducing Apple Creator Studio",
+      "duration": 35.09,
+      "longestMidHold": 0.71,
+      "endHold": 5.06,
+      "heldPct": 14,
+      "eventPct": 75,
+      "cutsPerMinute": 3.42
+    },
+    "notion-ai": {
+      "title": "Introducing the new Notion AI",
+      "duration": 56.63,
+      "longestMidHold": 2.5,
+      "endHold": 0.91,
+      "heldPct": 21,
+      "eventPct": 37,
+      "cutsPerMinute": 11.65
+    },
+    "saas-ui-demo": {
+      "title": "SaaS product demo (UI animation)",
+      "duration": 21.08,
+      "longestMidHold": 1,
+      "endHold": 2.57,
+      "heldPct": 12,
+      "eventPct": 76,
+      "cutsPerMinute": 14.23
+    }
+  }
+}

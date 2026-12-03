@@ -4,7 +4,7 @@ Fast, smooth product motion videos for demos and launches, written by your codin
 
 Use the Claude or ChatGPT subscription you already have: Claude Code or Codex writes the video as a React composition, and fastmotion renders it deterministically to MP4. You don't need an API key.
 
-> **Status: early (M2).** Done so far: the engine, the motion kit, fonts, the preview studio, and beat-synced audio with sound effects. Pacing lint and the agent skill are next.
+> **Status: early (M3).** Done so far: the engine, the motion kit, fonts, the preview studio, beat-synced audio, and the quality loop (lint, analyze, review). The agent skill is next.
 
 ## Quick start
 
@@ -110,6 +110,41 @@ defineComposition({
 
 Built-in sounds (`click`, `key`, `whoosh`, `swish`, `pop`, `tick`, `success`) are synthesized by fastmotion itself. They're deterministic and free of licensing questions, and repeated sounds vary slightly so they don't sound robotic. The mix ducks the music under sound effects, fades it out at the end, and soft-limits the result. `--no-audio` skips the soundtrack.
 
+## Quality loop: lint, review, analyze
+
+```bash
+fastmotion lint composition.tsx      # pacing, text size, safe area, CSS animation, beat sync (exit 1 on errors)
+fastmotion review composition.tsx    # draft render + metrics + contact sheets + lint → out/review/report.md
+fastmotion analyze any-video.mp4 --sheets out/sheets   # measure any MP4, including the videos you want to beat
+```
+
+Add `--json` for agents. What lint checks:
+
+| Rule | Error | Warning |
+|---|---|---|
+| `hold`: nothing meaningful changes | > 2.5s mid-video | > 1.5s; an end card over 5s |
+| `held-time`: share of runtime in holds over 1s | | > 20% |
+| `text-size`: on-screen size, including camera zoom and device scale | < 18px at 1080p for 1s+ | < 24px |
+| `text-edge` | text cut off by the frame | text closer than 3% to the edge |
+| `css-animation`: real-time CSS animations or transitions | any | |
+| `off-beat`: a scene cut more than 1 frame from a beat (needs a beat grid) | | any |
+
+"Meaningful change" means more than 0.03% of pixels changing strongly. Typing, a streaming answer or a cursor move counts; a slowly drifting gradient doesn't. Brief states (entrances, mid push-in) are ignored or reported as warnings. Text the camera zooms past the frame edge counts as a deliberate crop.
+
+The thresholds come from measuring the reference videos (`packages/quality/profiles/references.json`):
+
+| Reference | Longest hold mid-video | End-card hold | Time in holds over 1s |
+|---|---|---|---|
+| Google Vids | 0.6s | 1.1s | 1% |
+| LangEase | 0.2s | 3.0s | 9% |
+| SaaS UI demo | 1.0s | 2.6s | 12% |
+| Apple Creator Studio | 0.7s | 5.1s | 14% |
+| Peko | 2.0s | 4.1s | 16% |
+| Notion AI | 2.5s | 0.9s | 21% |
+| *Blitztask demo (before fastmotion)* | *9.3s* | | *69%* |
+
+`review` writes contact sheets for every format, plus a checklist to answer while looking at them (readable in 9:16? one idea per scene? UI shown big? a new beat every 0.75–1.5s?).
+
 ## Fonts (`@fastmotion/fonts`)
 
 ```ts
@@ -164,8 +199,9 @@ Presets: `fade`, `up`, `down`, `left`, `right`, `pop`, `blur`, `scale`, `rise`.
 | `@fastmotion/kit` | Motion vocabulary and the custom-component helpers |
 | `@fastmotion/fonts` | Curated OFL fonts plus `loadFont` for your own |
 | `@fastmotion/audio` | Beat tracking, synthesized SFX, deterministic mixer |
+| `@fastmotion/quality` | `analyze`, `lint` and `review`, plus reference profiles |
 | `@fastmotion/renderer` | Vite + headless Chromium capture via CDP → ffmpeg (BT.709), parallel workers |
-| `fastmotion` | CLI: `dev`, `render`, `still`, `beats`, `demo-track` |
+| `fastmotion` | CLI: `dev`, `render`, `still`, `beats`, `demo-track`, `lint`, `review`, `analyze` |
 
 ## License
 

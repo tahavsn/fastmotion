@@ -3,6 +3,7 @@ import { writeFile, mkdir } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { render, Renderer, startServer } from "@fastmotion/renderer";
 import { detectBeats, decode, mix, writeWav, demoTrack, encodeWav } from "@fastmotion/audio";
+import { analyzeVideo, lintComposition, reviewComposition, targets, type Issue } from "@fastmotion/quality";
 import { runEncode } from "./encode.js";
 
 const HELP = `fastmotion — fast, smooth product motion videos
@@ -13,6 +14,9 @@ Usage:
   fastmotion still <entry> [options]     Save one frame as PNG
   fastmotion beats <audio> [options]     Detect tempo, beats and downbeats → JSON
   fastmotion demo-track <out.m4a>        Write a placeholder beat (--bpm 120, --bars 16)
+  fastmotion lint <entry>                Check pacing, text size, safe area, CSS animation, beat sync
+  fastmotion review <entry>              Draft render + analysis + contact sheets + lint → report.md
+  fastmotion analyze <video.mp4>         Measure pacing of any video (holds, cuts) + contact sheets
 
 Render options:
   -f, --format <name>    Format to render (repeatable). Default: all
@@ -22,6 +26,12 @@ Render options:
       --frames <a-b>     Render only frames a..b-1
       --crf <n>          x264 quality (default 16)
       --no-audio         Skip music and sound effects
+
+Lint / review / analyze options:
+  -f, --format <name>    Only these formats (repeatable)
+      --json             Machine-readable output (for agents)
+      --sheets <dir>     analyze: write contact sheets here
+  -o, --out <dir>        review: output folder (default: out/review next to the entry)
 
 Beats options:
   -o, --out <file>       Output JSON (default: <audio>.beats.json)
@@ -69,10 +79,12 @@ async function main() {
       check: { type: "boolean" },
       bpm: { type: "string" },
       bars: { type: "string" },
+      json: { type: "boolean" },
+      sheets: { type: "string" },
     },
   });
   const entry = positionals[0];
-  if (!entry) fail(`missing ${command === "beats" ? "<audio>" : command === "demo-track" ? "<out file>" : "<entry>"}. Run "fastmotion help".`);
+  if (!entry) fail(`missing ${command === "beats" ? "<audio>" : command === "demo-track" ? "<out file>" : command === "analyze" ? "<video>" : "<entry>"}. Run "fastmotion help".`);
 
   switch (command) {
     case "dev": {
@@ -157,9 +169,54 @@ async function main() {
       return;
     }
 
+    case "lint": {
+      const res = await lintComposition({ entry, formats: values.format });
+      if (values.json) console.log(JSON.stringify({ errors: res.errors, warnings: res.warnings, issues: res.issues }, null, 2));
+      else printIssues(res.issues, res.errors, res.warnings);
+      process.exitCode = res.errors > 0 ? 1 : 0;
+      return;
+    }
+
+    case "review": {
+      const res = await reviewComposition({ entry, formats: values.format, outDir: values.out, onProgress: (m) => !values.json && console.log(`  ${m}…`) });
+      if (values.json) {
+        console.log(JSON.stringify({ pass: res.pass, report: res.report, videos: res.videos, sheets: Object.fromEntries(Object.entries(res.analyses).map(([f, a]) => [f, a.sheets])), issues: res.lint.issues }, null, 2));
+      } else {
+        printIssues(res.lint.issues, res.lint.errors, res.lint.warnings);
+        console.log(`\nReport: ${path.relative(process.cwd(), res.report)}`);
+        for (const [f, a] of Object.entries(res.analyses)) console.log(`  ${f}: ${a.sheets.map((s) => path.relative(process.cwd(), s)).join(", ")}`);
+      }
+      process.exitCode = res.pass ? 0 : 1;
+      return;
+    }
+
+    case "analyze": {
+      const a = await analyzeVideo(entry, { sheetsDir: values.sheets });
+      if (values.json) {
+        console.log(JSON.stringify(a, null, 2));
+        return;
+      }
+      const mid = a.holds.find((h) => h.end < a.duration - 0.1);
+      console.log(`${path.basename(entry)}  ${a.duration}s ${a.width}×${a.height} @ ${a.fps}fps`);
+      console.log(`  longest hold mid-video  ${mid ? `${mid.duration}s (${mid.start}–${mid.end}s)` : "none"}   target ≤ ${targets.holdWarn}s`);
+      console.log(`  time in holds > 1s      ${a.heldPct}%   target ≤ ${targets.heldPctMax}%`);
+      console.log(`  frames with change      ${a.eventPct}%`);
+      console.log(`  hard cuts per minute    ${a.cutsPerMinute}`);
+      if (a.sheets.length) console.log(`  sheets: ${a.sheets.map((s) => path.relative(process.cwd(), s)).join(", ")}`);
+      return;
+    }
+
     default:
       fail(`unknown command "${command}". Run "fastmotion help".`);
   }
+}
+
+function printIssues(issues: Issue[], errors: number, warnings: number) {
+  for (const i of issues) {
+    console.log(`${i.severity === "error" ? "✗" : "!"} ${i.rule.padEnd(13)} [${i.format}] ${i.message}`);
+    console.log(`  ${" ".repeat(13)} ${i.hint}`);
+  }
+  console.log(issues.length ? `\n${errors} error(s), ${warnings} warning(s)` : "✓ No issues");
 }
 
 main().catch((e: Error) => fail(e.message));
