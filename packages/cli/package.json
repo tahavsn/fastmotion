@@ -1,6 +1,6 @@
 {
   "name": "fastmotion",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Fast, smooth product motion videos, written by your coding agent (Claude Code, Codex).",
   "keywords": [
     "video",

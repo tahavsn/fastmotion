@@ -1,6 +1,6 @@
 {
   "name": "@fastmotion/audio",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Beat detection, synthesized sound effects and deterministic mixing for fastmotion.",
   "keywords": [
     "beat-detection",
