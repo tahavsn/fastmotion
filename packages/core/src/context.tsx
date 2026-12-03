@@ -23,6 +23,7 @@ interface TimelineState {
 
 export const TimelineContext = createContext<TimelineState | null>(null);
 
+/** fps, width, height, durationInFrames and format name of the render. */
 export function useVideoConfig(): VideoConfig {
   const c = useContext(VideoConfigContext);
   if (!c) throw new Error("useVideoConfig must be used inside a fastmotion composition");

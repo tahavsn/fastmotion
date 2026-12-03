@@ -1,8 +1,12 @@
 import path from "node:path";
+import { createRequire } from "node:module";
 import { createServer, type Plugin, type ViteDevServer } from "vite";
 import react from "@vitejs/plugin-react";
 
 const VIRTUAL = "virtual:fastmotion-entry";
+// Resolve the runtime from the renderer's own install, so a project only needs `fastmotion`
+// (and react) as dependencies, however its package manager lays out node_modules.
+const RUNTIME = createRequire(import.meta.url).resolve("@fastmotion/core/runtime");
 const RESOLVED = "\0" + VIRTUAL;
 
 const HTML = `<!doctype html>
@@ -28,7 +32,7 @@ function fastmotionEntry(entry: string): Plugin {
     load(id) {
       if (id !== RESOLVED) return;
       return [
-        `import { mount } from "@fastmotion/core/runtime";`,
+        `import { mount } from ${JSON.stringify(RUNTIME)};`,
         `import comp from ${JSON.stringify(entry)};`,
         `if (!comp || !comp.component) throw new Error("fastmotion: ${path.basename(entry)} must default-export defineComposition({...})");`,
         `mount(comp);`,
@@ -71,11 +75,13 @@ export async function startServer(entry: string, { port = 0, open = false, hmr =
     logLevel: "warn",
     clearScreen: false,
     plugins: [react(), fastmotionEntry(abs)],
-    server: { port, strictPort: port !== 0, open, host: "127.0.0.1", hmr, watch: hmr ? {} : null },
+    // Bound to localhost only; strict fs checks would block linked fastmotion checkouts.
+    server: { port, strictPort: port !== 0, open, host: "127.0.0.1", hmr, watch: hmr ? {} : null, fs: { strict: false } },
     optimizeDeps: {
       // Pre-bundle up front, so Vite never reloads the page mid-render after finding new deps.
       include: ["react", "react-dom", "react-dom/client", "react/jsx-runtime", "react/jsx-dev-runtime"],
     },
+    // One React for the whole page: the composition's and the runtime's must be the same copy.
     resolve: { dedupe: ["react", "react-dom"] },
   });
   await vite.listen();

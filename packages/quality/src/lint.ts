@@ -32,7 +32,8 @@ const fmt = (s: number) => `${s.toFixed(2)}s`;
 export function pacingIssues(a: Analysis, format: string): Issue[] {
   const issues: Issue[] = [];
   for (const h of a.holds) {
-    const final = h.end >= a.duration - 0.1;
+    // The end card's rest may be cut short by tiny late changes (fades, drift): within 1s counts.
+    const final = h.end >= a.duration - 1;
     if (final) {
       if (h.duration > targets.endHoldAllowed)
         issues.push({ severity: "warning", rule: "hold", format, at: [h.start, h.end], message: `End card holds still for ${fmt(h.duration)}.`, hint: `Trim the ending or build the end card in stages (logo → title → chips → URL). Up to ${targets.endHoldAllowed}s is fine.` });

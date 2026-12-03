@@ -14,6 +14,26 @@
     "@fastmotion/renderer": "workspace:*",
     "tsx": "^4.20.0",
     "@fastmotion/audio": "workspace:*",
+    "@fastmotion/quality": "workspace:*",
+    "@fastmotion/core": "workspace:*",
+    "@fastmotion/kit": "workspace:*",
+    "@fastmotion/fonts": "workspace:*"
+  },
+  "exports": {
+    ".": "./src/browser.ts",
+    "./fonts": "./src/fonts.ts"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "files": [
+    "bin",
+    "src",
+    "skill",
+    "templates"
+  ],
+  "devDependencies": {
     "@fastmotion/quality": "workspace:*"
   }
 }

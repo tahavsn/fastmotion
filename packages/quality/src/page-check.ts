@@ -50,11 +50,16 @@ export function pageCheck(args: PageCheckArgs): PageCheckResult {
 
   // Report text per block (a headline, a chip, a row), not per inline span: typewriters and
   // word builds split text into one span per character or word.
+  // Flex items are "blockified" (an inline-block word in a flex headline computes as block),
+  // so also climb out of leaf spans whose parent holds only leaf text elements.
+  const leafOnly = (p: Element) => Array.from(p.children).every((c) => c.children.length === 0 || c.tagName === "B" || c.tagName === "STRONG" || c.tagName === "EM");
   const blockOf = (el: Element): Element => {
     let e = el;
     while (e.parentElement && e !== stage) {
       const d = getComputedStyle(e).display;
-      if (d !== "inline" && d !== "inline-block") break;
+      const inline = d === "inline" || d === "inline-block";
+      const wordInRow = e.children.length === 0 && e.tagName === "SPAN" && leafOnly(e.parentElement) && /flex|grid/.test(getComputedStyle(e.parentElement).display);
+      if (!inline && !wordInRow) break;
       e = e.parentElement;
     }
     return e;

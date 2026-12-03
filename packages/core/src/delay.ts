@@ -11,6 +11,7 @@ const pending = new Map<number, string>();
 let nextId = 1;
 let listeners: Array<() => void> = [];
 
+/** Hold the renderer until async work finishes: `const done = delayRender("logo"); img.decode().then(done)`. loadFont already does this. */
 export function delayRender(label = "unnamed"): () => void {
   const id = nextId++;
   pending.set(id, label);

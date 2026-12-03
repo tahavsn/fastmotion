@@ -1,14 +1,18 @@
 import path from "node:path";
 import { writeFile, mkdir } from "node:fs/promises";
 import { parseArgs } from "node:util";
-import { render, Renderer, startServer } from "@fastmotion/renderer";
+import { render, Renderer, startServer, runChecks, installChromium } from "@fastmotion/renderer";
 import { detectBeats, decode, mix, writeWav, demoTrack, encodeWav } from "@fastmotion/audio";
 import { analyzeVideo, lintComposition, reviewComposition, targets, type Issue } from "@fastmotion/quality";
 import { runEncode } from "./encode.js";
+import { init, installSkill, listTemplates } from "./init.js";
 
 const HELP = `fastmotion — fast, smooth product motion videos
 
 Usage:
+  fastmotion init <dir> [--template launch] Create a video project (template, music, agent skill)
+  fastmotion skill [dir]                 Install or refresh the agent skill in a project
+  fastmotion doctor [--fix]              Check Node, ffmpeg and Chromium (--fix installs Chromium)
   fastmotion dev <entry>                 Preview a composition in the browser
   fastmotion render <entry> [options]    Render MP4s
   fastmotion still <entry> [options]     Save one frame as PNG
@@ -17,6 +21,8 @@ Usage:
   fastmotion lint <entry>                Check pacing, text size, safe area, CSS animation, beat sync
   fastmotion review <entry>              Draft render + analysis + contact sheets + lint → report.md
   fastmotion analyze <video.mp4>         Measure pacing of any video (holds, cuts) + contact sheets
+  fastmotion scenes <entry>              List scenes with their frame ranges
+  fastmotion strip <entry> --scene <n>   Contact sheet of one scene, in seconds (no video render)
 
 Render options:
   -f, --format <name>    Format to render (repeatable). Default: all
@@ -32,6 +38,12 @@ Lint / review / analyze options:
       --json             Machine-readable output (for agents)
       --sheets <dir>     analyze: write contact sheets here
   -o, --out <dir>        review: output folder (default: out/review next to the entry)
+
+Strip options:
+  -s, --scene <name>     Scene name (from \`fastmotion scenes\`), or use --frames a-b
+      --every <sec>      Seconds between tiles (default 0.25)
+  -f, --format <name>    Format (default: first)
+  -o, --out <file>       Output PNG (default out/strip-<scene>-<format>.png)
 
 Beats options:
   -o, --out <file>       Output JSON (default: <audio>.beats.json)
@@ -80,9 +92,35 @@ async function main() {
       bpm: { type: "string" },
       bars: { type: "string" },
       json: { type: "boolean" },
+      template: { type: "string", short: "t" },
+      scene: { type: "string", short: "s" },
+      every: { type: "string" },
+      local: { type: "string" },
+      fix: { type: "boolean" },
       sheets: { type: "string" },
     },
   });
+  if (command === "skill") {
+    const dir = path.resolve(positionals[0] ?? ".");
+    await installSkill(dir);
+    console.log(`✓ skill installed in ${path.relative(process.cwd(), dir) || "."}/.claude/skills/fastmotion (+ AGENTS.md)`);
+    return;
+  }
+  if (command === "doctor") {
+    if (values.fix) {
+      const before = await runChecks();
+      if (!before.find((c) => c.name.startsWith("Chromium"))!.ok && !installChromium()) fail("Chromium install failed");
+    }
+    const checks = await runChecks();
+    for (const c of checks) console.log(`${c.ok ? "✓" : "✗"} ${c.name.padEnd(22)} ${c.detail}${c.ok || !c.fix ? "" : `\n  → ${c.fix}`}`);
+    process.exitCode = checks.every((c) => c.ok) ? 0 : 1;
+    return;
+  }
+  if (command === "templates") {
+    console.log((await listTemplates()).join("\n"));
+    return;
+  }
+
   const entry = positionals[0];
   if (!entry) fail(`missing ${command === "beats" ? "<audio>" : command === "demo-track" ? "<out file>" : command === "analyze" ? "<video>" : "<entry>"}. Run "fastmotion help".`);
 
@@ -169,6 +207,69 @@ async function main() {
       return;
     }
 
+    case "init": {
+      const res = await init({ dir: entry, template: values.template, local: values.local, bpm: values.bpm ? Number(values.bpm) : undefined });
+      const rel = path.relative(process.cwd(), res.dir) || ".";
+      console.log(`✓ Created ${rel} from the "${res.template}" template\n`);
+      console.log(`Next:`);
+      console.log(`  cd ${rel}`);
+      console.log(`  npm install            # or pnpm install / bun install`);
+      console.log(`  npx fastmotion dev composition.tsx   # preview the template\n`);
+      console.log(`Then open the folder in Claude Code or Codex and describe your video, e.g.:`);
+      console.log(`  "Make a 30-second launch video for <product>. Here's the site/repo/screenshots: …"`);
+      return;
+    }
+
+    case "scenes": {
+      const r = await Renderer.start(entry);
+      try {
+        const { meta } = await r.formats();
+        const seqs = (await r.sequences()).filter((s) => s.kind === "scene" || s.name);
+        if (values.json) console.log(JSON.stringify(seqs, null, 2));
+        else for (const s of seqs) console.log(`${s.kind === "scene" ? "scene" : "  seq"}  ${s.name.padEnd(18)} frames ${String(s.start).padStart(5)}–${String(s.start + s.duration).padEnd(5)} ${(s.start / meta.fps).toFixed(2)}s–${((s.start + s.duration) / meta.fps).toFixed(2)}s`);
+      } finally {
+        await r.close();
+      }
+      return;
+    }
+
+    case "strip": {
+      const r = await Renderer.start(entry);
+      try {
+        const { meta, formats } = await r.formats();
+        const format = values.format?.[0] ?? Object.keys(formats)[0]!;
+        let range: [number, number];
+        let label: string;
+        if (values.scene) {
+          const s = (await r.sequences(format)).find((x) => x.name === values.scene);
+          if (!s) fail(`no scene named "${values.scene}". Run "fastmotion scenes ${entry}".`);
+          range = [s.start, s.start + s.duration];
+          label = values.scene;
+        } else if (values.frames) {
+          const m = /^(\d+)-(\d+)$/.exec(values.frames);
+          if (!m) fail("--frames must look like 0-90");
+          range = [Number(m[1]), Number(m[2])];
+          label = `f${m[1]}-${m[2]}`;
+        } else {
+          range = [0, meta.durationInFrames];
+          label = "all";
+        }
+        const step = Math.max(1, Math.round(Number(values.every ?? 0.25) * meta.fps));
+        const frames: number[] = [];
+        for (let f = range[0]; f < range[1]; f += step) frames.push(f);
+        const vertical = formats[format]!.height > formats[format]!.width;
+        const tileW = vertical ? 270 : 480;
+        const { pngs } = await r.stills(format, frames, tileW / formats[format]!.width);
+        const out = path.resolve(values.out ?? `out/strip-${label}-${format}.png`);
+        await mkdir(path.dirname(out), { recursive: true });
+        await writeStrip(pngs, frames, meta.fps, vertical ? 8 : 5, out);
+        console.log(`✓ ${path.relative(process.cwd(), out)}  (${frames.length} frames, every ${(step / meta.fps).toFixed(2)}s, ${format})`);
+      } finally {
+        await r.close();
+      }
+      return;
+    }
+
     case "lint": {
       const res = await lintComposition({ entry, formats: values.format });
       if (values.json) console.log(JSON.stringify({ errors: res.errors, warnings: res.warnings, issues: res.issues }, null, 2));
@@ -208,6 +309,27 @@ async function main() {
 
     default:
       fail(`unknown command "${command}". Run "fastmotion help".`);
+  }
+}
+
+/** Tile PNG frames into one labeled contact sheet with ffmpeg. */
+async function writeStrip(pngs: Buffer[], frames: number[], fps: number, cols: number, out: string) {
+  const { mkdtemp, rm } = await import("node:fs/promises");
+  const os = await import("node:os");
+  const { spawnSync } = await import("node:child_process");
+  const tmp = await mkdtemp(path.join(os.tmpdir(), "fm-strip-"));
+  try {
+    await Promise.all(pngs.map((p, i) => writeFile(path.join(tmp, `${String(i).padStart(4, "0")}.png`), p)));
+    const rows = Math.ceil(pngs.length / cols);
+    // Label each tile with its time and frame number (drawtext evaluates per input frame n).
+    const step = frames.length > 1 ? frames[1]! - frames[0]! : 1;
+    const f = `(n*${step}+${frames[0]})`;
+    const label = `%{eif\\:floor(${f}/${fps})\\:d}.%{eif\\:mod(floor(${f}*100/${fps})\\,100)\\:d\\:2}s  f%{eif\\:${f}\\:d}`;
+    const vf = `drawtext=text='${label}':fontsize=14:fontcolor=yellow:box=1:boxcolor=black@0.7:x=4:y=4,tile=${cols}x${rows}:padding=3:color=0x111111`;
+    const res = spawnSync("ffmpeg", ["-y", "-v", "error", "-framerate", "1", "-i", path.join(tmp, "%04d.png"), "-vf", vf, "-frames:v", "1", out]);
+    if (res.status !== 0) throw new Error(`ffmpeg: ${res.stderr.toString().trim()}`);
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
   }
 }
 

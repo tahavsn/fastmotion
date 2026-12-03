@@ -101,12 +101,27 @@ importers:
       '@fastmotion/audio':
         specifier: workspace:*
         version: link:../audio
+      '@fastmotion/core':
+        specifier: workspace:*
+        version: link:../core
+      '@fastmotion/fonts':
+        specifier: workspace:*
+        version: link:../fonts
+      '@fastmotion/kit':
+        specifier: workspace:*
+        version: link:../kit
       '@fastmotion/quality':
         specifier: workspace:*
         version: link:../quality
       '@fastmotion/renderer':
         specifier: workspace:*
         version: link:../renderer
+      react:
+        specifier: ^19.0.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.3.1(react@19.3.1)
       tsx:
         specifier: ^4.20.0
         version: 4.23.15

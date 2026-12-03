@@ -4,13 +4,44 @@ Fast, smooth product motion videos for demos and launches, written by your codin
 
 Use the Claude or ChatGPT subscription you already have: Claude Code or Codex writes the video as a React composition, and fastmotion renders it deterministically to MP4. You don't need an API key.
 
-> **Status: early (M3).** Done so far: the engine, the motion kit, fonts, the preview studio, beat-synced audio, and the quality loop (lint, analyze, review). The agent skill is next.
+> **Status: early (M4).** Done so far: the engine, the motion kit, fonts, the studio, beat-synced audio, the quality loop, and the agent skill with project templates.
 
-## Quick start
+## Make a video with your agent
+
+```bash
+npx fastmotion init my-launch        # template + placeholder music + the agent skill
+cd my-launch && npm install
+```
+
+Open the folder in **Claude Code** or **Codex**, and describe the video:
+
+> Make a 25-second launch video for our app. Here's the repo / site / screenshots: …
+
+The agent follows the fastmotion skill (`.claude/skills/fastmotion/`, plus `AGENTS.md` for Codex and other agents):
+1. brief;
+2. brand and rebuilt product UI;
+3. a beat-by-beat storyboard for you to approve;
+4. scenes built with the kit;
+5. a review loop where it renders drafts, measures pacing, lints, and **looks at contact sheets of every scene**;
+6. the final MP4s in 16:9 and 9:16 with music and sound effects.
+
+You watch along in the studio (`npx fastmotion dev composition.tsx`).
+
+| Agent | Subscription | How |
+|---|---|---|
+| Claude Code | Claude Pro / Max | Run `claude` in the project folder. The skill in `.claude/skills/fastmotion/` loads automatically |
+| Codex CLI | ChatGPT Plus / Pro | Run `codex` in the project folder. It reads `AGENTS.md`, which points at the same skill files |
+| Others (Cursor, Gemini CLI, …) | their own | They read `AGENTS.md` |
+
+No API keys: rendering, beat detection, sound effects and review all run locally. Check your machine with `npx fastmotion doctor`.
+
+Templates: `launch` (default, a complete 24s beat-synced launch) and `blank`. To refresh the skill in an existing project, run `npx fastmotion skill`.
+
+## Quick start (this repo)
 
 ```bash
 pnpm install
-pnpm --filter @fastmotion/renderer exec playwright install chromium   # once
+node packages/cli/bin/fastmotion.js doctor --fix   # once: checks Node + ffmpeg, installs Chromium
 
 cd examples/gallery
 pnpm exec fastmotion dev composition.tsx                 # studio: scrub, step frames, switch formats

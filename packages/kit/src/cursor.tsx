@@ -62,6 +62,7 @@ function HandIcon({ color }: { color: string }) {
   );
 }
 
+/** Mouse cursor that glides along `path` (points or <Anchor> targets), presses on `click: true` with a ripple and click sound, and stays the same size while the Camera zooms. Pair with usePress(at) on the clicked element. */
 export function Cursor({ path, kind = "arrow", size = 0.034, color = "#111", fadeOutAt, sfx = true }: CursorProps) {
   const frame = useFrame();
   const { fps } = useVideoConfig();

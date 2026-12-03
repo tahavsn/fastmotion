@@ -59,4 +59,5 @@ export function interpolate(
 /** Linear blend between two numbers. */
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
+/** Clamp v to [min, max] (default 0–1). */
 export const clamp = (v: number, min = 0, max = 1) => Math.min(max, Math.max(min, v));

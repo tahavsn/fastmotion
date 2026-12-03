@@ -23,5 +23,5 @@ export { Phone, Browser, StatusBar, type DeviceProps } from "./devices.js";
 export { MeshGradient, Solid, Spotlight, type MeshGradientProps } from "./backgrounds.js";
 
 // Structure
-export { Series, planSeries, seriesDuration, type TransitionKind } from "./series.js";
+export { Series, planSeries, seriesDuration, useSceneBeats, type TransitionKind } from "./series.js";
 export { EndCard, Chip, type EndCardProps } from "./endcard.js";

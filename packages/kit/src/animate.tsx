@@ -119,6 +119,7 @@ export interface AnimateProps extends EnterOptions {
   children?: ReactNode;
 }
 
+/** Wrap anything to give it an entrance (`in`, `delay`) and optionally an exit (`out`, `outAt`). The easiest way to animate custom components. */
 export function Animate({ in: enter = "up", out = "fade", outAt, outDuration = "0.3s", distance, style, inline, children, ...enterOpts }: AnimateProps) {
   const { unit } = useFormat();
   const dist = distance ?? unit * 0.045;

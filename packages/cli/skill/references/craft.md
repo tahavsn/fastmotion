@@ -1,0 +1,113 @@
+# Craft: rhythm, type, camera, transitions, color
+
+The numbers here come from measuring the reference films and from tuning the kit. Treat them as defaults. Lint enforces the hard limits.
+
+## Rhythm
+
+| Thing | Default | Range | Note |
+|---|---|---|---|
+| New event (word, cut, move, click) | every ~1s | 0.75–1.5s | Lint warns above 1.5s, errors above 2.5s |
+| Word stagger in a headline | ½ beat (0.25s) | ¼–1 beat | One word per beat for slow, heavy lines |
+| Reading time before a cut | 0.25s × words + 0.5s | | A 4-word line needs about 1.5s on screen once fully in |
+| Cursor travel | 1 beat | 0.4–0.7s | Ends in a click; the result appears 0.15–0.3s after |
+| Camera move | 1–1.5 beats | 0.5–0.9s | `Easing.inOut` (the default); never two moves at once |
+| Transition | 0.3s | 0.25–0.4s | Longer feels slow; shorter than 0.2s is a cut |
+| Scene after its last action | 1–2 beats | | Then cut. Don't let a finished scene sit |
+| End card | 6–8 beats | 3–4s | Builds over ~1.5s, rests ≤ 2.5s |
+
+**The pulse.** At 120 BPM, a beat is 0.5s. Put important arrivals on whole beats (a headline's first word, a click, a cut) and secondary ones on half beats (the next words, tags, list items). `const beat = useSceneBeats()` gives frames for `beat(2)`, `beat(2.5)` and so on, relative to the scene.
+
+**Holds that are allowed.** The end card. A beat or two after a big payoff, if something small still moves (a streaming answer, a cursor). Nothing else.
+
+## Typography
+
+Sizes are fractions of the short side (`unit`), so they look the same in 16:9 and 9:16.
+
+| Role | `size` | px at 1080 | Weight | Tracking |
+|---|---|---|---|---|
+| Hero word / number | 0.12–0.24 | 130–260 | 700 | −0.045em |
+| Headline | 0.065–0.09 | 70–97 | 600–700 | −0.035em (theme default) |
+| Subline | 0.04–0.05 | 43–54 | 500 | −0.02em |
+| UI body inside devices | ≥ 0.026 effective | ≥ 28 | 400–600 | 0 |
+| Absolute minimum | 0.022 (lint warns), 0.0167 (lint errors) | 24 / 18 | | |
+
+- In 9:16, keep the same `size` (unit is the width, 1080) but use **fewer words per line**. Bump headline sizes about 10% with `pick({ landscape: 0.08, vertical: 0.088 })` when the line is short.
+- Two weights per video at most. Use the product's own typeface, or one bundled font (Geist, Inter, Manrope, Plus Jakarta Sans, DM Sans…).
+- Center headlines by default. Left-align only next to UI in a split layout.
+
+## Layout and safe areas
+
+- Keep text at least 6% from every edge. In 9:16 keep about 8% on the sides, and nothing important in the bottom 15% (the social UI covers it).
+- **9:16 is not a shrunken 16:9.** Restructure it:
+  - stack instead of side by side (`SplitPanel` does this already);
+  - a phone instead of a browser;
+  - one card instead of a row of three;
+  - fewer list rows, bigger.
+- Use `useFormat()`:
+  - `isVertical` for a different structure;
+  - `pick({ landscape, vertical })` for values;
+  - `unit` for sizes.
+
+## Camera
+
+The camera is how you make UI readable and how you point at what matters.
+
+- **Establish, push, release.** Start already cropped enough to read (`fit` 0.8–0.95 on the main panel), push onto the detail that matters (`fit` 1.3–2 on a row, a button, a number), then cut or pull back.
+- **Target anchors, not coordinates.** Use `focus: "id"` plus `fit` (the share of the screen width the anchor fills). `dx`/`dy` shift the aim as a fraction of the anchor's size; `dx: 0.1` leans gently toward the right side of a row, where the tag is.
+- **Never crop words mid-way.** When you push onto a row or line, keep the whole text in frame (`fit` ≤ ~1.2 for a full-width row). For a tighter shot, target a smaller anchor, such as the tag or the button itself.
+- Use `pick()` for `fit`. The same element needs a bigger `fit` in 9:16, because the frame is narrower in proportion.
+- Zoom interpolates in log space, so 1× → 4× feels even. Large zoom changes (> 3×) want 1.5–2 beats.
+- 3D tilt (`rotateX` 6–12°, `rotateY` up to 15°) is for a "product on display" moment, sparingly. Never tilt text you need people to read.
+- Never move the camera while someone is reading a long line. Move between reads.
+- The cursor goes **inside** the same `<Camera>` as its targets. It keeps a constant on-screen size while the camera zooms.
+
+## Transitions
+
+Use 3–4 kinds per video, and make them bigger at bigger story turns.
+
+| Kind | Means | Use for |
+|---|---|---|
+| `cut` | the same thought continues | most scene changes, on the beat |
+| `blurScale` | a soft change of topic | after the hook, into the end card |
+| `crossfade` | calm continuity | slow, premium moments |
+| `push` / `pushUp` | the next item in a sequence | moment 2 → moment 3, lists of features |
+| `whip` | energy, a new section | out of a problem into the product |
+| `zoom` | going deeper or into a detail | UI → a number / insight |
+| `reveal` (+ `color`) | a chapter or brand moment | the color wipe from black into the product world |
+
+- 0.25–0.4s each. Moving transitions (`whip`, `push`, `zoom`, `reveal`) play a swish or whoosh automatically.
+- Beat-placed scenes start exactly on their beat, and the transition runs from the beat into the scene.
+
+## Motion vocabulary
+
+| Element | Entrance | Spring / ease |
+|---|---|---|
+| Headline words | `rise` (up + unblur), staggered | snappy (default) |
+| Logo / badge / toast | `pop` | bouncy (`{ stiffness: 300, damping: 15 }`) |
+| Devices and big cards | `up` | heavy (`{ stiffness: 140, damping: 24, mass: 1.4 }`) |
+| List rows | `Stagger each="0.05s" in="up"` | snappy |
+| Exits | `blur` or `fade`, 0.25–0.3s, `Easing.in` | |
+| Numbers | `Counter` over 1.5–2 beats, `Easing.out` | |
+
+Overshoot is seasoning: bouncy for small objects (badges, tags, toasts), never for text blocks or devices.
+
+## Color and backgrounds
+
+- **Take colors from the product.** One accent per scene, usually the brand primary. Rotate the secondary accents across scenes for rhythm, never several in one scene.
+- Alternate dark scenes (hook, reveal, numbers, end) with light scenes (product UI). The contrast is a rhythm of its own.
+- **Backgrounds:**
+  - `Solid` behind UI;
+  - `MeshGradient` with 3–4 brand colors on dark scenes;
+  - `Spotlight` to focus.
+  - Keep them calm: the content moves, the background drifts.
+- **Contrast:** accent words on a busy gradient often get lost. On `MeshGradient`, pass `accentColor="#fff"` or the muted foreground.
+
+## Avoid (the AI-video look)
+
+- Purple-to-pink gradients when the brand isn't purple; glowing orbs everywhere; glassmorphism on everything.
+- Emoji as icons, ✨ sparkles, "New ✨" badges, rocket ships.
+- Text paragraphs; a headline over a full-screen UI screenshot; a UI screenshot at thumbnail size.
+- Everything fading in at the same time; everything bouncing.
+- Stock-template copy ("Revolutionize", "Seamless", "Unlock").
+- Uniform pacing. Vary scene lengths (4, 6, 8, 10 beats) the way the story needs.
+- A logo in the first second (save it for the reveal), and a 6-second end card.

@@ -47,7 +47,7 @@ export function Phone({ children, media, size = 0.78, style, screenStyle, dark =
           boxSizing: "border-box",
         }}
       >
-        <div style={{ position: "relative", width: W, height: H, borderRadius: 55, overflow: "hidden", background: dark ? "#000" : "#fff", ...screenStyle }}>
+        <div style={{ position: "relative", width: W, height: H, borderRadius: 55, overflow: "hidden", background: dark ? "#000" : "#fff", fontFamily: "system-ui, -apple-system, sans-serif", ...screenStyle }}>
           {children ?? (media ? <Media src={media} /> : null)}
           <div style={{ position: "absolute", top: 11, left: "50%", width: 124, height: 36, marginLeft: -62, borderRadius: 20, background: "#000", zIndex: 10 }} />
         </div>
@@ -82,7 +82,7 @@ export function Browser({ children, media, size = 0.72, url = "", style, screenS
   const { width } = useFormat();
   const W = 1440;
   const H = 900;
-  const bar = 52;
+  const bar = 60;
   const scale = (width * size) / W;
   const chrome = dark ? "#1d1e22" : "#f3f3f5";
   return (
@@ -93,10 +93,10 @@ export function Browser({ children, media, size = 0.72, url = "", style, screenS
             <span key={c} style={{ width: 13, height: 13, borderRadius: "50%", background: c }} />
           ))}
           {url && (
-            <div style={{ margin: "0 auto", minWidth: 420, padding: "7px 18px", borderRadius: 9, background: dark ? "#2b2c31" : "#fff", color: dark ? "#aaa" : "#666", fontFamily: "system-ui, sans-serif", fontSize: 15, textAlign: "center" }}>{url}</div>
+            <div style={{ margin: "0 auto", minWidth: 420, padding: "7px 18px", borderRadius: 9, background: dark ? "#2b2c31" : "#fff", color: dark ? "#aaa" : "#666", fontFamily: "system-ui, sans-serif", fontSize: 24, textAlign: "center" }}>{url}</div>
           )}
         </div>
-        <div style={{ position: "relative", width: W, height: H, overflow: "hidden", background: dark ? "#111" : "#fff", ...screenStyle }}>{children ?? (media ? <Media src={media} /> : null)}</div>
+        <div style={{ position: "relative", width: W, height: H, overflow: "hidden", background: dark ? "#111" : "#fff", fontFamily: "system-ui, -apple-system, sans-serif", ...screenStyle }}>{children ?? (media ? <Media src={media} /> : null)}</div>
       </div>
     </div>
   );

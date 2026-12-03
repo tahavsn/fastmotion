@@ -5,7 +5,8 @@ out/
 *.log
 .DS_Store
 # Downloaded inspiration videos are third-party copyrighted material. Never commit them.
-references/
+/references/
 
 # Beat-grid check files from `fastmotion beats --check`
 *.beats-check.wav
+examples/gallery/.recipes-test/

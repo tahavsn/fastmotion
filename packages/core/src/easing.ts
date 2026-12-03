@@ -47,6 +47,7 @@ export function bezier(x1: number, y1: number, x2: number, y2: number): EasingFn
   };
 }
 
+/** Easing curves for interpolate(): standard (UI default), out (entrances), in (exits), inOut (moves), snap (whips), back (overshoot), linear, bezier(x1, y1, x2, y2). */
 export const Easing = {
   linear: ((t) => t) as EasingFn,
   /** Default UI ease. Quick start, soft landing. */

@@ -62,6 +62,7 @@ export const lightTheme: ThemeTokens = {
 
 type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? (T[K] extends unknown[] ? T[K] : DeepPartial<T[K]>) : T[K] };
 
+/** Make a theme by overriding parts of a base (default: dark `defaultTheme`; `lightTheme` for light scenes). */
 export function createTheme(overrides: DeepPartial<ThemeTokens>, base: ThemeTokens = defaultTheme): ThemeTokens {
   return {
     ...base,
@@ -73,10 +74,12 @@ export function createTheme(overrides: DeepPartial<ThemeTokens>, base: ThemeToke
 
 const ThemeContext = createContext<ThemeTokens>(defaultTheme);
 
+/** Provide brand tokens (fonts, colors, accents, radius) to everything inside. Nest a different Theme per scene for light/dark scenes. */
 export function Theme({ theme, children }: { theme: ThemeTokens; children: ReactNode }) {
   return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
 }
 
+/** Read the current brand tokens in your own components. */
 export const useTheme = () => useContext(ThemeContext);
 
 /** Accent for scene index i (cycles), for the one-accent-per-scene rhythm. */

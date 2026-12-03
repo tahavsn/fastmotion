@@ -6,6 +6,7 @@ export interface FormatSpec {
   height: number;
 }
 
+/** Built-in sizes: landscape 1920×1080, vertical 1080×1920, square 1080×1080, portrait 1080×1350. */
 export const Formats = {
   landscape: { width: 1920, height: 1080 },
   vertical: { width: 1080, height: 1920 },
@@ -37,6 +38,7 @@ export interface Composition {
   audio?: AudioSettings;
 }
 
+/** Define a video. Default-export the result from your composition file. Give `duration` (seconds) or `durationInFrames`; `formats` defaults to ["landscape", "vertical"]. */
 export function defineComposition(input: CompositionInput): Composition {
   const fps = input.fps ?? 30;
   const durationInFrames =
@@ -66,6 +68,7 @@ export function defineComposition(input: CompositionInput): Composition {
  */
 export type Time = number | `${number}s`;
 
+/** Convert a Time (frames, or seconds like "0.4s") to frames. */
 export function toFrames(t: Time, fps: number): number {
   if (typeof t === "number") return t;
   const m = /^(-?\d+(?:\.\d+)?)s$/.exec(t);

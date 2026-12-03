@@ -118,7 +118,7 @@ export class Renderer {
     } catch (e) {
       await server.close();
       throw new Error(
-        `Could not launch Chromium: ${(e as Error).message}\nRun "npx playwright install chromium" once to download it.`,
+        `Could not launch Chromium: ${(e as Error).message}\nRun "npx fastmotion doctor --fix" once to download it.`,
       );
     }
   }
@@ -127,6 +127,31 @@ export class Renderer {
     const { page, meta, formats } = await openPage(this.browser, this.server.url, undefined);
     await page.close();
     return { meta, formats };
+  }
+
+  /** Capture several frames of one format on a single page (fast). `scale` shrinks the capture. */
+  async stills(format: string, frames: number[], scale = 1): Promise<{ pngs: Buffer[]; meta: CompositionMeta }> {
+    const probe = await this.formats();
+    const size = probe.formats[format];
+    if (!size) throw new Error(`Unknown format "${format}". Available: ${Object.keys(probe.formats).join(", ")}`);
+    const { page, meta, capture, errors } = await openPage(this.browser, this.server.url, format, size);
+    try {
+      const pngs: Buffer[] = [];
+      for (const f of frames) {
+        pngs.push(await capture(f, "png", scale));
+        if (errors.length) throw new Error(`Error at frame ${f}: ${errors.join("\n")}`);
+      }
+      return { pngs, meta };
+    } finally {
+      await page.close();
+    }
+  }
+
+  /** Every sequence (and Series scene) with its frame range. */
+  async sequences(format?: string): Promise<SequenceInfo[]> {
+    const probe = await this.formats();
+    const name = format ?? probe.meta.format;
+    return (await this.inspect(name, [0], () => null, null)).sequences;
   }
 
   /** Capture a single frame as PNG. */

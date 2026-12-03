@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createElement as h } from "react";
+import { beatGrid } from "@fastmotion/core";
 import { Series, planSeries, seriesDuration, parseWords, createTheme, defaultTheme, scatterLayout } from "../src/index.js";
 
 describe("parseWords", () => {
@@ -26,6 +27,16 @@ describe("planSeries", () => {
   });
   it("rejects a transition longer than the scene before it", () => {
     expect(() => planSeries([h(S, { key: 1, duration: 4 }), h(T, { key: 2, duration: 10 }), h(S, { key: 3, duration: 30 })], 30)).toThrow(/longer than the scene/);
+  });
+  it("places beat scenes exactly on their beats, extending the outgoing scene by the transition", () => {
+    const grid = beatGrid({ bpm: 120, beats: Array.from({ length: 40 }, (_, i) => 0.1 + i * 0.5), downbeats: [], duration: 20 }, 30);
+    const kids = [h(S, { key: 1, beats: [0, 4] }), h(T, { key: 2, kind: "whip", duration: 9 }), h(S, { key: 3, beats: [4, 8] }), h(T, { key: 4, kind: "cut" }), h(S, { key: 5, beats: [8, 12] })];
+    const { scenes, total } = planSeries(kids, 30, grid);
+    expect(scenes.map((s) => s.start)).toEqual([grid.beat(0), grid.beat(4), grid.beat(8)]);
+    expect(scenes[0]!.length).toBe(grid.beat(4) - grid.beat(0) + 9);
+    expect(total).toBe(grid.beat(12));
+    expect(() => planSeries(kids, 30, null)).toThrow(/needs a beat grid/);
+    expect(() => planSeries([h(S, { key: 1, beats: [0, 4] }), h(S, { key: 2, duration: 30 })], 30, grid)).toThrow(/not a mix/);
   });
   it("rejects a leading transition and stray children", () => {
     expect(() => planSeries([h(T, { key: 1 }), h(S, { key: 2, duration: 30 })], 30)).toThrow(/after a <Series.Scene>/);

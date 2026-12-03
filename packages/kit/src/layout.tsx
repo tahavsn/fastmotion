@@ -82,7 +82,7 @@ export function scatterLayout(sizes: Size[], W: number, H: number, pad: number, 
  * sucked into one point, where you put the product's mark. Items are measured, so the default
  * layout never overlaps them or cuts them off, in any format.
  */
-export function ScatterGather({ children, delay = 0, each = "0.18s", positions, gatherAt, gatherTo = [0.5, 0.5], gatherDuration = "0.6s", tilt = 7, padding = 0.03, seed = "scatter", sfx = true }: ScatterGatherProps) {
+export function ScatterGather({ children, delay = 0, each = "0.18s", positions, gatherAt, gatherTo = [0.5, 0.5], gatherDuration = "0.6s", tilt = 7, padding = 0.06, seed = "scatter", sfx = true }: ScatterGatherProps) {
   const frame = useFrame();
   const { fps, width, height } = useVideoConfig();
   const { unit } = useFormat();

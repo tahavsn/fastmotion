@@ -57,6 +57,7 @@ function springAt(t: number, { stiffness = 260, damping = 28, mass = 1, velocity
   return 1 + x;
 }
 
+/** Damped spring from `from` to `to` (default 0 → 1), starting `delay` frames into the sequence. Pure function of the frame. Use SpringPresets: snappy (UI, default), smooth (camera), bouncy (pops), heavy (devices). */
 export function spring({ frame, fps, delay = 0, from = 0, to = 1, ...config }: SpringOptions): number {
   const merged = { ...SpringPresets.snappy, ...config };
   const p = springAt((frame - delay) / fps, merged);

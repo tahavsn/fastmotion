@@ -7,16 +7,29 @@
  *     <Series.Scene duration="2.5s" name="demo"><Demo /></Series.Scene>
  *   </Series>
  *
+ * Or place scenes on the music's beat grid (the composition needs audio.beats):
+ *
+ *     <Series.Scene beats={[0, 8]}>…</Series.Scene>      // beat 0 up to beat 8
+ *     <Series.Transition kind="whip" duration="0.3s" />  // starts on beat 8
+ *     <Series.Scene beats={[8, 16]}>…</Series.Scene>     // starts exactly on beat 8
+ *
+ *   Each scene starts exactly on its first beat; a transition runs from that beat into the
+ *   next scene while the previous one is still visible. Swap the track, re-run
+ *   `fastmotion beats`, and the whole video re-times itself.
+ *
  * Inside a scene, useFrame() starts at 0 when the scene starts (including its incoming
  * transition), so scenes are written and previewed in isolation.
  */
-import { Children, isValidElement, type CSSProperties, type ReactElement, type ReactNode } from "react";
-import { Sequence, useFrame, useVideoConfig, toFrames, interpolate, Easing, useCue, type Time, type EasingFn, type SfxName } from "@fastmotion/core";
+import { Children, createContext, isValidElement, useContext, type CSSProperties, type ReactElement, type ReactNode } from "react";
+import { Sequence, useFrame, useVideoConfig, useBeats, toFrames, interpolate, Easing, useCue, type Time, type EasingFn, type SfxName, type BeatGrid } from "@fastmotion/core";
 
 export type TransitionKind = "cut" | "crossfade" | "blurScale" | "push" | "pushUp" | "whip" | "zoom" | "reveal";
 
 interface SceneProps {
-  duration: Time;
+  /** Length of the scene. Use this or `beats`. */
+  duration?: Time;
+  /** [first beat, end beat] on the composition's beat grid (needs audio.beats). */
+  beats?: [number, number];
   name?: string;
   children?: ReactNode;
   style?: CSSProperties;
@@ -51,33 +64,54 @@ interface Plan {
   exit?: { len: number; t: TransitionProps };
 }
 
-/** Compute scene start frames. Each transition overlaps the two scenes around it. */
-export function planSeries(children: ReactNode, fps: number): { scenes: Plan[]; total: number } {
+/**
+ * Compute scene start frames. In duration mode each transition overlaps the two scenes around
+ * it. In beat mode each scene starts on its first beat and the outgoing scene is extended by
+ * the transition, so cuts land exactly on the beat.
+ */
+export function planSeries(children: ReactNode, fps: number, grid?: BeatGrid | null): { scenes: Plan[]; total: number } {
   const items = Children.toArray(children).filter(isValidElement) as ReactElement[];
   const scenes: Plan[] = [];
   let cursor = 0;
   let pending: { len: number; t: TransitionProps } | undefined;
+  let mode: "duration" | "beats" | undefined;
   for (const el of items) {
     if (el.type === Transition) {
       const t = el.props as TransitionProps;
       const len = t.kind === "cut" ? 0 : toFrames(t.duration ?? "0.4s", fps);
       const prev = scenes.at(-1);
       if (!prev) throw new Error("<Series.Transition> must come after a <Series.Scene>");
-      if (len > prev.length) throw new Error(`Transition (${len}f) is longer than the scene before it (${prev.length}f)`);
+      if (mode === "duration" && len > prev.length) throw new Error(`Transition (${len}f) is longer than the scene before it (${prev.length}f)`);
       prev.exit = { len, t };
-      cursor -= len;
+      if (mode === "beats") prev.length += len;
+      else cursor -= len;
       pending = { len, t };
     } else if (el.type === Scene) {
       const props = el.props as SceneProps;
-      const length = toFrames(props.duration, fps);
-      scenes.push({ start: cursor, length, props, enter: pending });
-      cursor += length;
+      const sceneMode = props.beats ? "beats" : "duration";
+      if (mode && mode !== sceneMode) throw new Error("<Series>: give every scene `beats` or every scene `duration`, not a mix");
+      mode = sceneMode;
+      if (props.beats) {
+        if (!grid) throw new Error("<Series.Scene beats> needs a beat grid: add `audio: { src, beats }` to defineComposition (run `fastmotion beats track.mp3`)");
+        const [a, b] = props.beats;
+        if (!(b > a)) throw new Error(`<Series.Scene beats={[${a}, ${b}]}>: the end beat must be after the start beat`);
+        const start = grid.beat(a);
+        const length = grid.beat(b) - start;
+        scenes.push({ start, length, props, enter: pending });
+        cursor = start + length;
+      } else {
+        if (props.duration === undefined) throw new Error("<Series.Scene> needs `duration` or `beats`");
+        const length = toFrames(props.duration, fps);
+        scenes.push({ start: cursor, length, props, enter: pending });
+        cursor += length;
+      }
       pending = undefined;
     } else {
       throw new Error("<Series> children must be <Series.Scene> or <Series.Transition>");
     }
   }
-  return { scenes, total: cursor };
+  const total = scenes.reduce((m, s) => Math.max(m, s.start + s.length), 0);
+  return { scenes, total };
 }
 
 function transitionStyle(kind: TransitionKind, p: number, dir: "in" | "out", t: TransitionProps): CSSProperties {
@@ -110,6 +144,32 @@ function transitionStyle(kind: TransitionKind, p: number, dir: "in" | "out", t: 
   }
 }
 
+const SceneStart = createContext<number | null>(null);
+
+/**
+ * Beat timing inside a Series scene: `beat(k)` is the frame (relative to the scene start) of
+ * the k-th beat of this scene. Fractions work (beat(1.5) is the "and" after beat 1). Without
+ * music it assumes 120 BPM, so timings still feel musical.
+ *
+ *   const beat = useSceneBeats();
+ *   <WordBuild delay={beat(0)} stagger={beat(0.5)} />
+ *   <Cursor path={[{ at: 0, … }, { at: beat(3), target: "buy", click: true }]} />
+ */
+export function useSceneBeats(): (k: number) => number {
+  const start = useContext(SceneStart) ?? 0;
+  const grid = useBeats();
+  const { fps } = useVideoConfig();
+  if (!grid) return (k) => Math.round(k * 0.5 * fps);
+  // First beat at (or within a frame of) the scene start.
+  let first = Math.max(0, grid.indexAt(start + 1));
+  if (grid.beat(first) < start - 1) first += 1;
+  return (k) => {
+    const i = Math.floor(k);
+    const f = grid.beat(first + i) + (k - i) * grid.span(first + i, first + i + 1);
+    return Math.round(f - start);
+  };
+}
+
 function SceneWrap({ plan }: { plan: Plan }) {
   const frame = useFrame();
   const cue = useCue();
@@ -139,16 +199,18 @@ function SceneWrap({ plan }: { plan: Plan }) {
     style = { ...style, ...transitionStyle(t.kind ?? "blurScale", p, "out", t) };
   }
   return (
-    <>
+    <SceneStart.Provider value={plan.start}>
       {wipe}
       <div style={{ position: "absolute", inset: 0, overflow: "hidden", ...plan.props.style, ...style }}>{plan.props.children}</div>
-    </>
+    </SceneStart.Provider>
   );
 }
 
+/** Scenes back to back. Children: <Series.Scene duration> and <Series.Transition kind duration> between them. Transitions overlap the scenes around them. Use seriesDuration(timeline, fps) for the composition length. */
 export function Series({ children }: { children: ReactNode }) {
   const { fps } = useVideoConfig();
-  const { scenes } = planSeries(children, fps);
+  const grid = useBeats();
+  const { scenes } = planSeries(children, fps, grid);
   return (
     <>
       {scenes.map((s, i) => (
@@ -163,7 +225,7 @@ export function Series({ children }: { children: ReactNode }) {
 Series.Scene = Scene;
 Series.Transition = Transition;
 
-/** Total length in seconds of a Series' children (use it for the composition duration). */
-export function seriesDuration(children: ReactNode, fps: number): number {
-  return planSeries(children, fps).total / fps;
+/** Total length in seconds of a Series' children (use it for the composition duration). Pass the grid for beat-placed scenes. */
+export function seriesDuration(children: ReactNode, fps: number, grid?: BeatGrid | null): number {
+  return planSeries(children, fps, grid).total / fps;
 }

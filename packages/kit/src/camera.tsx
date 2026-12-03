@@ -109,6 +109,7 @@ export interface CameraProps {
   style?: CSSProperties;
 }
 
+/** Moves over its children like a camera: each key starts a move at `at` toward `focus` (an <Anchor id>) with `fit` (anchor fills this fraction of the screen width) or `zoom`, plus 3D tilts. Put the cursor inside the same Camera. */
 export function Camera({ keys = [], children, perspective = 2200, style }: CameraProps) {
   const frame = useFrame();
   const { fps, width, height } = useVideoConfig();

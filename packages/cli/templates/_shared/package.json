@@ -1,0 +1,21 @@
+{
+  "name": "__NAME__",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "fastmotion dev composition.tsx",
+    "lint": "fastmotion lint composition.tsx",
+    "review": "fastmotion review composition.tsx",
+    "render": "fastmotion render composition.tsx",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "fastmotion": "__FASTMOTION_VERSION__",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "typescript": "^5.9.0"
+  }
+}

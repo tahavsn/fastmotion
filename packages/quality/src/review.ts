@@ -39,7 +39,7 @@ export const critiqueChecklist = [
 
 function table(a: Analysis): string {
   const ok = (good: boolean) => (good ? "✓" : "✗");
-  const midHold = a.holds.find((h) => h.end < a.duration - 0.1)?.duration ?? 0;
+  const midHold = a.holds.find((h) => h.end < a.duration - 1)?.duration ?? 0;
   return [
     "| Metric | Value | Target |",
     "|---|---|---|",

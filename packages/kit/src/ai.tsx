@@ -59,6 +59,7 @@ export interface BubbleProps {
   style?: CSSProperties;
 }
 
+/** Chat message. role "user" = grey bubble on the right; "assistant" = plain text on the left. Enters with a pop. */
 export function ChatBubble({ role = "user", children, delay = 0, size = 0.034, style }: BubbleProps) {
   const t = useTheme();
   const { unit } = useFormat();
