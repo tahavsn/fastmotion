@@ -42,6 +42,11 @@ export interface AudioSettings {
   offset?: number;
   /** Fade the music out over the last N seconds. Default 1.2. */
   fadeOut?: number;
+  /**
+   * Master loudness in LUFS (integrated), with a −1.5 dBTP ceiling. Default −14, the usual
+   * target for web and social video. `false` leaves the mix as is.
+   */
+  loudness?: number | false;
   /** Sound effects. `false` mutes every cue. Default on. */
   sfx?: boolean | SfxSettings;
 }

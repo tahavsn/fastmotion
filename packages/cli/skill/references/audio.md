@@ -55,5 +55,6 @@ They're on by default and come from the kit, synthesized and subtle:
 - **Your own sound:** `audio: { sfx: { sounds: { click: new URL("./assets/click.wav", import.meta.url).href } } }`. This overrides the built-in, or adds a new name.
 - **From your own components:** `const cue = useCue(); cue("pop", frameRelativeToScene, { volume: 0.6, rate: 1.1 })`.
 - The mix ducks the music about 3 dB under effects and fades it out over the last `fadeOut` seconds.
+- **Loudness:** the final mix is mastered to −14 LUFS (the usual web and social target) with a −3 dBFS limiter, so videos aren't quiet next to others. Set `audio.loudness` to another LUFS value, or `false` to skip mastering.
 
 Taste: effects should be felt, not noticed. Keep them on cause-and-effect moments (click, done, arrival) and transitions. For quiet, premium pieces, try `sfx: { volume: 0.4 }` or mute the typing.

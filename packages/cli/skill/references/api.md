@@ -461,6 +461,7 @@ interface AudioSettings {
   volume?: number; // Music gain 0–1. Default 0.8.
   offset?: number; // Seconds into the track where the video starts. Beat times are shifted to match.
   fadeOut?: number; // Fade the music out over the last N seconds. Default 1.2.
+  loudness?: number | false; // Master loudness in LUFS (integrated), with a −1.5 dBTP ceiling. Default −14, the usual
   sfx?: boolean | SfxSettings; // Sound effects. `false` mutes every cue. Default on.
 }
 ```

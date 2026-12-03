@@ -6,6 +6,7 @@ import path from "node:path";
 import { writeFile, rename } from "node:fs/promises";
 import type { AudioSettings, Cue } from "@fastmotion/core";
 import { decode, mix, writeWav, type Pcm } from "@fastmotion/audio";
+import { spawn } from "node:child_process";
 import { runFfmpeg } from "./ffmpeg.js";
 
 /** Fetch a URL the page used (e.g. new URL("./track.mp3", import.meta.url)) to a temp file. */
@@ -69,9 +70,38 @@ export async function buildSoundtrack({ audio, cues, fps, range, total, serverUr
     sfxVolume: sfx.volume,
     sounds,
   });
+  const raw = path.join(tmp, "soundtrack-raw.wav");
+  await writeWav(raw, pcm);
   const wav = path.join(tmp, "soundtrack.wav");
-  await writeWav(wav, pcm);
+  const target = audio?.loudness === undefined ? -14 : audio.loudness;
+  if (target === false) await rename(raw, wav);
+  else await masterLoudness(raw, wav, target);
   return { wav, cueCount: inRange.length, missing, hasMusic: !!music };
+}
+
+/**
+ * Two-pass EBU R128 loudness normalization (ffmpeg loudnorm): measure, then apply a linear
+ * gain to hit `lufs` integrated with a −1.5 dBTP ceiling. Linear mode keeps the dynamics.
+ */
+async function masterLoudness(input: string, output: string, lufs: number): Promise<void> {
+  const measured = await new Promise<string>((resolve, reject) => {
+    const p = spawn("ffmpeg", ["-hide_banner", "-i", input, "-af", `loudnorm=I=${lufs}:TP=-1.5:LRA=11:print_format=json`, "-f", "null", "-"]);
+    let err = "";
+    p.stderr.on("data", (d) => (err += d));
+    p.on("error", reject);
+    p.on("close", (c) => (c === 0 ? resolve(err) : reject(new Error(`loudness measurement failed: ${err.slice(-400)}`))));
+  });
+  const json = measured.slice(measured.lastIndexOf("{"), measured.lastIndexOf("}") + 1);
+  const m = JSON.parse(json) as Record<string, string>;
+  // Silence (e.g. no audio at all) can't be normalized; keep it as is.
+  if (!Number.isFinite(Number(m.input_i)) || Number(m.input_i) < -70) {
+    await rename(input, output);
+    return;
+  }
+  const af = `loudnorm=I=${lufs}:TP=-1.5:LRA=11:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`;
+  // A brick-wall limiter at −3 dBFS afterwards: the gain can push transients over full scale,
+  // and AAC encoding overshoots broadband transients (whooshes) by up to ~1.5 dB.
+  await runFfmpeg(["-i", input, "-af", `${af},alimiter=limit=0.708:attack=1:release=60:level=false`, "-ar", "48000", "-c:a", "pcm_s16le", output]);
 }
 
 /** Replace `video` with a copy that has `wav` as its audio track (video stream copied, not re-encoded). */
