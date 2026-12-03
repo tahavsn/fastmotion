@@ -1,16 +1,18 @@
 /** Payoff moments: things finishing, succeeding, celebrating. */
 import { type CSSProperties, type ReactNode } from "react";
-import { useFrame, useVideoConfig, useFormat, toFrames, interpolate, spring, Easing, random, SpringPresets, type Time } from "@fastmotion/core";
+import { useFrame, useVideoConfig, useFormat, toFrames, interpolate, spring, Easing, random, SpringPresets, useCue, type Time } from "@fastmotion/core";
 import { useEnter, presetStyle } from "./animate.js";
 import { useTheme, useAccent } from "./theme.js";
 
 /** Check mark that draws itself inside a filled circle. */
-export function CheckCircle({ at = 0, size = 0.03, color }: { at?: Time; size?: number; color?: string }) {
+export function CheckCircle({ at = 0, size = 0.03, color, sfx = true }: { at?: Time; size?: number; color?: string; sfx?: boolean }) {
   const frame = useFrame();
   const { fps } = useVideoConfig();
   const { unit } = useFormat();
   const th = useTheme();
   const a = toFrames(at, fps);
+  const cue = useCue();
+  if (sfx) cue("tick", a);
   const fill = spring({ frame, fps, delay: a, ...SpringPresets.bouncy });
   const draw = interpolate(frame, [a + 2, a + 10], [0, 1], { easing: Easing.out });
   const d = unit * size;
@@ -95,9 +97,11 @@ export function ProgressBar({ from = 0, to = 100, delay = 0, duration = "1s", wi
 }
 
 /** Notification-style toast that springs in ("Your app is ready!"). */
-export function Toast({ children, icon, delay = 0, outAt, size = 0.034, style }: { children: ReactNode; icon?: ReactNode; delay?: Time; outAt?: Time; size?: number; style?: CSSProperties }) {
+export function Toast({ children, icon, delay = 0, outAt, size = 0.034, style, sfx = true }: { children: ReactNode; icon?: ReactNode; delay?: Time; outAt?: Time; size?: number; style?: CSSProperties; sfx?: boolean }) {
   const frame = useFrame();
   const { fps } = useVideoConfig();
+  const cue = useCue();
+  if (sfx) cue("pop", toFrames(delay, fps));
   const { unit } = useFormat();
   const th = useTheme();
   const p = spring({ frame, fps, delay: toFrames(delay, fps), ...SpringPresets.bouncy });
@@ -122,16 +126,18 @@ export function Toast({ children, icon, delay = 0, outAt, size = 0.034, style }:
         ...style,
       }}
     >
-      {icon ?? <CheckCircle at={delay} size={size * 1.1} />}
+      {icon ?? <CheckCircle at={delay} size={size * 1.1} sfx={false} />}
       {children}
     </div>
   );
 }
 
 /** Seeded confetti burst from a point (fraction of the stage). Pure physics per frame. */
-export function Confetti({ at = 0, count = 70, x = 0.5, y = 0.5, colors, spread = 1, seed = "confetti" }: { at?: Time; count?: number; x?: number; y?: number; colors?: string[]; spread?: number; seed?: string }) {
+export function Confetti({ at = 0, count = 70, x = 0.5, y = 0.5, colors, spread = 1, seed = "confetti", sfx = true }: { at?: Time; count?: number; x?: number; y?: number; colors?: string[]; spread?: number; seed?: string; sfx?: boolean }) {
   const frame = useFrame();
   const { fps, width, height } = useVideoConfig();
+  const cue = useCue();
+  if (sfx) cue("success", toFrames(at, fps));
   const { unit } = useFormat();
   const th = useTheme();
   const palette = colors ?? th.colors.accents;

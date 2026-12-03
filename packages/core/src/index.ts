@@ -3,6 +3,7 @@ export {
   Sequence,
   Fill,
   useFrame,
+  useAbsoluteFrame,
   useTime,
   useFrames,
   useFormat,
@@ -17,3 +18,4 @@ export { Easing, bezier, type EasingFn } from "./easing.js";
 export { spring, springDuration, SpringPresets, type SpringConfig, type SpringOptions } from "./spring.js";
 export { random, randomRange } from "./random.js";
 export { delayRender } from "./delay.js";
+export { beatGrid, useBeats, useBeat, useCue, collectCues, type BeatsData, type BeatGrid, type BeatState, type AudioSettings, type SfxSettings, type SfxName, type Cue } from "./audio.js";

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { useFrame, useVideoConfig, useFormat, toFrames, interpolate, spring, Easing, random, SpringPresets, type Time } from "@fastmotion/core";
+import { useFrame, useVideoConfig, useFormat, toFrames, interpolate, spring, Easing, random, SpringPresets, useCue, type Time } from "@fastmotion/core";
 import { presetStyle, useEnter, useExit, type Preset } from "./animate.js";
 import { useTheme, useAccent } from "./theme.js";
 
@@ -213,6 +213,8 @@ export interface TypewriterProps extends TypeStyleProps {
   caret?: boolean;
   caretColor?: string;
   seed?: string;
+  /** Key sounds while typing. Default true. */
+  sfx?: boolean;
 }
 
 /** Characters revealed per frame, with a human rhythm: small per-key jitter, pauses after punctuation. */
@@ -235,15 +237,19 @@ export function useTyped(text: string, { delay = 0, cps = 20, seed = "type" }: {
   while (count < times.length && times[count]! <= t) count++;
   const done = count >= chars.length;
   const doneAt = (times.at(-1) ?? 0) + toFrames(delay, fps) / fps;
-  return { chars, count, done, typing: t >= 0 && !done, doneAt, t };
+  /** Frame (relative to the sequence) each character appears on. */
+  const charFrames = times.map((s) => Math.round(s * fps) + toFrames(delay, fps));
+  return { chars, count, done, typing: t >= 0 && !done, doneAt, t, charFrames };
 }
 
-export function Typewriter({ text, delay = 0, cps = 20, caret = true, caretColor, seed = "type", accentColor, ...type }: TypewriterProps) {
+export function Typewriter({ text, delay = 0, cps = 20, caret = true, caretColor, seed = "type", accentColor, sfx = true, ...type }: TypewriterProps) {
   const frame = useFrame();
   const { fps } = useVideoConfig();
   const css = useTypeStyle({ align: "left", ...type });
   const accent = useAccent();
-  const { chars, count, typing, t } = useTyped(text, { delay, cps, seed });
+  const { chars, count, typing, t, charFrames } = useTyped(text, { delay, cps, seed });
+  const cue = useCue();
+  if (sfx) chars.forEach((c, i) => c.text.trim() && cue("key", charFrames[i]!, { volume: 0.55 }));
   // Solid while typing; blinks at 1Hz when idle.
   const caretOn = typing || t < 0 || Math.floor((frame / fps) * 2) % 2 === 0;
   return (

@@ -16,7 +16,7 @@ export { Orb, ChatBubble, Thinking, StatusCycle, StreamText, VoiceWave, type Orb
 export { Checklist, CheckCircle, Spinner, ProgressBar, Toast, Confetti, type ChecklistItem } from "./payoff.js";
 
 // Layout
-export { ScatterGather, Carousel3D, SplitPanel, Isolate, Center, type ScatterGatherProps, type Carousel3DProps, type SplitPanelProps } from "./layout.js";
+export { ScatterGather, scatterLayout, Carousel3D, SplitPanel, Isolate, Center, type ScatterGatherProps, type Carousel3DProps, type SplitPanelProps } from "./layout.js";
 
 // Devices and backgrounds
 export { Phone, Browser, StatusBar, type DeviceProps } from "./devices.js";

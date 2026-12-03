@@ -2,11 +2,13 @@
  * Preview studio served by `fastmotion dev`. It plays in real time, scrubs, steps frames and
  * switches formats.
  *
- * Keys: Space play/pause · ←/→ one frame · Shift+←/→ one second · Home/End · L loop · 1/2/3 speed
+ * Keys: Space play/pause · ←/→ one frame · Shift+←/→ one second · Home/End · L loop · M mute · 1/2/3 speed
+ * Music plays in sync (sound effects are only in renders). Beat and bar ticks sit under the scrubber.
  */
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Composition } from "./composition.js";
 import type { VideoConfig } from "./context.js";
+import { beatGrid } from "./audio.js";
 
 const ui = {
   bg: "#0e0e11",
@@ -41,8 +43,25 @@ export function Studio({ comp, config, renderStage }: { comp: Composition; confi
   const [loop, setLoop] = useState(true);
   const [speed, setSpeed] = useState(1);
   const [vp, setVp] = useState({ w: window.innerWidth, h: window.innerHeight });
+  const [muted, setMuted] = useState(false);
   const frameRef = useRef(frame);
   frameRef.current = frame;
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const audioOffset = comp.audio?.offset ?? 0;
+
+  // Keep the music in step with the playhead: start it where playback starts, stop on pause.
+  useEffect(() => {
+    const a = audioRef.current;
+    if (!a) return;
+    a.muted = muted;
+    a.playbackRate = speed;
+    if (playing) {
+      a.currentTime = audioOffset + frameRef.current / config.fps;
+      a.play().catch(() => undefined); // autoplay can be blocked until the first click
+    } else {
+      a.pause();
+    }
+  }, [playing, speed, muted, audioOffset, config.fps]);
 
   useEffect(() => {
     const onResize = () => setVp({ w: window.innerWidth, h: window.innerHeight });
@@ -65,6 +84,9 @@ export function Studio({ comp, config, renderStage }: { comp: Composition; confi
         }
         f %= total;
       }
+      // Resync the music when the playhead wraps or drifts more than two frames.
+      const a = audioRef.current;
+      if (a && !a.paused && Math.abs(a.currentTime - (audioOffset + f / config.fps)) > 2 / config.fps) a.currentTime = audioOffset + f / config.fps;
       setFrame(f);
       raf = requestAnimationFrame(tick);
     };
@@ -98,6 +120,7 @@ export function Studio({ comp, config, renderStage }: { comp: Composition; confi
       else if (e.key === "Home") seek(0);
       else if (e.key === "End") seek(total - 1);
       else if (e.key.toLowerCase() === "l") setLoop((l) => !l);
+      else if (e.key.toLowerCase() === "m") setMuted((m) => !m);
       else if (e.key === "1") setSpeed(0.25);
       else if (e.key === "2") setSpeed(0.5);
       else if (e.key === "3") setSpeed(1);
@@ -115,7 +138,12 @@ export function Studio({ comp, config, renderStage }: { comp: Composition; confi
     location.search = `?${p}`;
   };
 
-  const barH = 92;
+  const grid = comp.audio?.beats ? beatGrid(comp.audio.beats, config.fps, audioOffset) : null;
+  const ticks: Array<{ f: number; bar: boolean }> = [];
+  if (grid) {
+    for (let i = 0; grid.beat(i) < total && i < 4000; i++) if (grid.beat(i) >= 0) ticks.push({ f: grid.beat(i), bar: grid.inBar(i) === 0 });
+  }
+  const barH = grid ? 100 : 92;
   const scale = Math.min((vp.w - 48) / config.width, (vp.h - barH - 48) / config.height, 1);
   const w = config.width * scale;
   const h = config.height * scale;
@@ -130,7 +158,17 @@ export function Studio({ comp, config, renderStage }: { comp: Composition; confi
         </div>
       </div>
       <div style={{ height: barH, background: ui.panel, borderTop: `1px solid ${ui.line}`, padding: "10px 16px", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 10 }}>
-        <input type="range" min={0} max={total - 1} value={frame} onChange={(e) => seek(Number(e.target.value))} style={{ width: "100%", accentColor: ui.accent }} />
+        {comp.audio?.src && <audio ref={audioRef} src={comp.audio.src} preload="auto" />}
+        <div style={{ position: "relative" }}>
+          <input type="range" min={0} max={total - 1} value={frame} onChange={(e) => seek(Number(e.target.value))} style={{ width: "100%", accentColor: ui.accent, margin: 0 }} />
+          {ticks.length > 0 && (
+            <div style={{ position: "relative", height: 8, marginTop: 2 }}>
+              {ticks.map((t) => (
+                <div key={t.f} title={`${t.bar ? "bar" : "beat"} · f${t.f}`} onClick={() => seek(t.f)} style={{ position: "absolute", left: `${(t.f / (total - 1)) * 100}%`, top: 0, width: t.bar ? 2 : 1, height: t.bar ? 8 : 4, background: t.bar ? ui.accent : ui.dim, cursor: "pointer" }} />
+              ))}
+            </div>
+          )}
+        </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <Btn on={playing} onClick={() => setPlaying((p) => !p)} title="Space">
             {playing ? "Pause" : "Play"}
@@ -149,6 +187,11 @@ export function Studio({ comp, config, renderStage }: { comp: Composition; confi
           <Btn on={loop} onClick={() => setLoop((l) => !l)} title="L">
             Loop
           </Btn>
+          {comp.audio?.src && (
+            <Btn on={!muted} onClick={() => setMuted((m) => !m)} title="M">
+              {muted ? "Muted" : "Sound"}
+            </Btn>
+          )}
           <span style={{ width: 12 }} />
           {Object.entries(comp.formats).map(([name, f]) => (
             <Btn key={name} on={name === config.format} onClick={() => switchFormat(name)} title={`${f.width}×${f.height}`}>

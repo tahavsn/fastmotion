@@ -9,12 +9,16 @@ import type { Composition } from "./composition.js";
 import { TimelineContext, VideoConfigContext, type VideoConfig } from "./context.js";
 import { waitForPending } from "./delay.js";
 import { Studio } from "./studio.js";
+import { collectCues, type AudioSettings, type Cue } from "./audio.js";
+import { AudioContext as CompAudioContext } from "./audio-context.js";
 
 export interface FastmotionHandle {
-  meta: { id: string; fps: number; durationInFrames: number; width: number; height: number; format: string; audio?: string };
+  meta: { id: string; fps: number; durationInFrames: number; width: number; height: number; format: string; audio?: AudioSettings };
   formats: Record<string, { width: number; height: number }>;
   /** Render the given frame and resolve once it is fully painted. */
   seek(frame: number): Promise<void>;
+  /** Sound-effect cues registered by every frame rendered so far in this page. */
+  cues(): Cue[];
 }
 
 declare global {
@@ -37,11 +41,13 @@ function Stage({ comp, config, frame }: { comp: Composition; config: VideoConfig
   };
   return (
     <VideoConfigContext.Provider value={config}>
-      <TimelineContext.Provider value={{ absolute: frame, offset: 0, duration: config.durationInFrames }}>
-        <div id="fm-stage" style={stage}>
-          <Component />
-        </div>
-      </TimelineContext.Provider>
+      <CompAudioContext.Provider value={comp.audio ?? null}>
+        <TimelineContext.Provider value={{ absolute: frame, offset: 0, duration: config.durationInFrames }}>
+          <div id="fm-stage" style={stage}>
+            <Component />
+          </div>
+        </TimelineContext.Provider>
+      </CompAudioContext.Provider>
     </VideoConfigContext.Provider>
   );
 }
@@ -83,5 +89,6 @@ export function mount(comp: Composition, el: HTMLElement | null = document.getEl
       await Promise.all(imgs.map((i) => i.decode().catch(() => undefined)));
       await nextPaint();
     },
+    cues: collectCues,
   };
 }

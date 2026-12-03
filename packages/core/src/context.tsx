@@ -36,6 +36,13 @@ export function useFrame(): number {
   return t.absolute - t.offset;
 }
 
+/** Frame in the whole composition, ignoring sequences. Use with beat grids, which are absolute. */
+export function useAbsoluteFrame(): number {
+  const t = useContext(TimelineContext);
+  if (!t) throw new Error("useAbsoluteFrame must be used inside a fastmotion composition");
+  return t.absolute;
+}
+
 /** Current time in seconds, relative to the nearest <Sequence>. */
 export function useTime(): number {
   return useFrame() / useVideoConfig().fps;

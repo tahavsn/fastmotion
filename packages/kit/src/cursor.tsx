@@ -10,7 +10,7 @@
  * counter-scales itself, so it stays the same size on screen while the camera zooms.
  * Pair the click with `usePress(at)` on the button for a squash.
  */
-import { useFrame, useVideoConfig, useFormat, toFrames, interpolate, Easing, type Time } from "@fastmotion/core";
+import { useFrame, useVideoConfig, useFormat, toFrames, interpolate, Easing, useCue, type Time } from "@fastmotion/core";
 import { useAnchors, useCameraZoom } from "./camera.js";
 
 export interface CursorPoint {
@@ -36,6 +36,8 @@ export interface CursorProps {
   color?: string;
   /** Fade in at the first point and out after the last. */
   fadeOutAt?: Time;
+  /** Click sound on each press. Default true. */
+  sfx?: boolean;
 }
 
 function ArrowIcon({ color }: { color: string }) {
@@ -60,12 +62,18 @@ function HandIcon({ color }: { color: string }) {
   );
 }
 
-export function Cursor({ path, kind = "arrow", size = 0.034, color = "#111", fadeOutAt }: CursorProps) {
+export function Cursor({ path, kind = "arrow", size = 0.034, color = "#111", fadeOutAt, sfx = true }: CursorProps) {
   const frame = useFrame();
   const { fps } = useVideoConfig();
   const { unit } = useFormat();
   const zoom = useCameraZoom();
   const anchors = useAnchors();
+  const cue = useCue();
+  if (sfx) {
+    for (const p of path.slice(1)) {
+      if (p.click) cue("click", toFrames(p.at, fps) + Math.max(1, toFrames(p.duration ?? "0.55s", fps)));
+    }
+  }
 
   const pointPos = (p: CursorPoint, prev: { x: number; y: number }) => {
     const r = p.target ? anchors[p.target] : undefined;

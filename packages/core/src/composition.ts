@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import type { AudioSettings } from "./audio.js";
 
 export interface FormatSpec {
   width: number;
@@ -23,8 +24,8 @@ export interface CompositionInput {
   /** Built-in format names or custom sizes. Defaults to ["landscape", "vertical"]. */
   formats?: Array<BuiltinFormat> | Record<string, FormatSpec>;
   component: ComponentType;
-  /** Optional audio track, relative to the composition file. */
-  audio?: string;
+  /** Music, beat grid and sound effects. */
+  audio?: AudioSettings;
 }
 
 export interface Composition {
@@ -33,7 +34,7 @@ export interface Composition {
   durationInFrames: number;
   formats: Record<string, FormatSpec>;
   component: ComponentType;
-  audio?: string;
+  audio?: AudioSettings;
 }
 
 export function defineComposition(input: CompositionInput): Composition {

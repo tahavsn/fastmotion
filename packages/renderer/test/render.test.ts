@@ -2,7 +2,10 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { Renderer, chunkFrames } from "../src/index.js";
+import { Renderer, chunkFrames, render } from "../src/index.js";
+import { decode } from "@fastmotion/audio";
+import os from "node:os";
+import { mkdtemp, rm } from "node:fs/promises";
 
 const entry = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../examples/hello/composition.tsx");
 const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");
@@ -66,6 +69,32 @@ describe("renderer with fonts + camera", () => {
       await r.still(f + 37, "landscape");
       const b = await r.still(f, "landscape");
       expect(sha(b.png), `frame ${f}`).toBe(sha(a.png));
+    }
+  });
+});
+
+describe("soundtrack", () => {
+  it("mixes sequence-relative cues at the right absolute time, across parallel workers", async () => {
+    const out = await mkdtemp(path.join(os.tmpdir(), "fm-sfx-"));
+    try {
+      const fixture = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "fixtures/sfx.tsx");
+      const [res] = await render({ entry: fixture, outDir: out, workers: 3, draft: true });
+      expect(res!.audio?.cues).toBe(2);
+      const pcm = await decode(res!.file, { sampleRate: 48000, channels: 1 });
+      // Energy per 10 ms window; clicks should start at 0.5 s and 1.333 s (frames 15 and 40).
+      const win = 480;
+      const loud: number[] = [];
+      for (let w = 0; w * win < pcm.data.length; w++) {
+        let e = 0;
+        for (let i = w * win; i < (w + 1) * win && i < pcm.data.length; i++) e += pcm.data[i]! ** 2;
+        if (e > 0.05) loud.push(w * 0.01);
+      }
+      const onsets = loud.filter((t, i) => i === 0 || t - loud[i - 1]! > 0.1);
+      expect(onsets.length).toBe(2);
+      expect(Math.abs(onsets[0]! - 0.5)).toBeLessThan(0.03);
+      expect(Math.abs(onsets[1]! - 40 / 30)).toBeLessThan(0.03);
+    } finally {
+      await rm(out, { recursive: true, force: true });
     }
   });
 });

@@ -11,7 +11,7 @@
  * transition), so scenes are written and previewed in isolation.
  */
 import { Children, isValidElement, type CSSProperties, type ReactElement, type ReactNode } from "react";
-import { Sequence, useFrame, useVideoConfig, toFrames, interpolate, Easing, type Time, type EasingFn } from "@fastmotion/core";
+import { Sequence, useFrame, useVideoConfig, toFrames, interpolate, Easing, useCue, type Time, type EasingFn, type SfxName } from "@fastmotion/core";
 
 export type TransitionKind = "cut" | "crossfade" | "blurScale" | "push" | "pushUp" | "whip" | "zoom" | "reveal";
 
@@ -29,7 +29,12 @@ interface TransitionProps {
   origin?: [number, number];
   /** Reveal: color of the leading wipe. */
   color?: string;
+  /** Sound for this transition: a name, or false for silence. Default depends on the kind. */
+  sfx?: SfxName | false;
 }
+
+/** Default transition sounds: movement gets air, soft dissolves stay silent. */
+const TRANSITION_SFX: Partial<Record<TransitionKind, SfxName>> = { whip: "whoosh", reveal: "whoosh", push: "swish", pushUp: "swish", zoom: "swish" };
 
 function Scene(_: SceneProps): null {
   return null;
@@ -107,6 +112,12 @@ function transitionStyle(kind: TransitionKind, p: number, dir: "in" | "out", t: 
 
 function SceneWrap({ plan }: { plan: Plan }) {
   const frame = useFrame();
+  const cue = useCue();
+  if (plan.enter) {
+    const t = plan.enter.t;
+    const name = t.sfx === undefined ? TRANSITION_SFX[t.kind ?? "blurScale"] : t.sfx;
+    if (name) cue(name, 0, { volume: 0.8 });
+  }
   let style: CSSProperties = {};
   let wipe: ReactNode = null;
   if (plan.enter && plan.enter.len > 0 && frame < plan.enter.len) {

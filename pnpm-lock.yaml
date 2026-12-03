@@ -21,6 +21,31 @@ importers:
         specifier: ^3.2.0
         version: 3.2.7(@types/node@24.19.4)(tsx@4.23.15)
 
+  examples/beat-sync:
+    dependencies:
+      '@fastmotion/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@fastmotion/fonts':
+        specifier: workspace:*
+        version: link:../../packages/fonts
+      '@fastmotion/kit':
+        specifier: workspace:*
+        version: link:../../packages/kit
+      fastmotion:
+        specifier: workspace:*
+        version: link:../../packages/cli
+      react:
+        specifier: ^19.1.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.1.0
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.3.3
+
   examples/gallery:
     dependencies:
       '@fastmotion/core':
@@ -65,8 +90,17 @@ importers:
         specifier: ^19.0.0
         version: 19.3.3
 
+  packages/audio:
+    dependencies:
+      '@fastmotion/core':
+        specifier: workspace:*
+        version: link:../core
+
   packages/cli:
     dependencies:
+      '@fastmotion/audio':
+        specifier: workspace:*
+        version: link:../audio
       '@fastmotion/renderer':
         specifier: workspace:*
         version: link:../renderer
@@ -149,6 +183,12 @@ importers:
 
   packages/renderer:
     dependencies:
+      '@fastmotion/audio':
+        specifier: workspace:*
+        version: link:../audio
+      '@fastmotion/core':
+        specifier: workspace:*
+        version: link:../core
       '@vitejs/plugin-react':
         specifier: ^5.0.0
         version: 5.2.0(vite@7.3.8(@types/node@24.19.4)(tsx@4.23.15))
@@ -158,6 +198,16 @@ importers:
       vite:
         specifier: ^7.1.0
         version: 7.3.8(@types/node@24.19.4)(tsx@4.23.15)
+    devDependencies:
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.3.3
+      react:
+        specifier: ^19.1.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.1.0
+        version: 19.3.1(react@19.3.1)
 
 packages:
 

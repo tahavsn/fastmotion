@@ -1,5 +1,5 @@
-import { Children, type CSSProperties, type ReactNode } from "react";
-import { useFrame, useVideoConfig, useFormat, toFrames, interpolate, spring, Easing, random, SpringPresets, type Time } from "@fastmotion/core";
+import { Children, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useFrame, useVideoConfig, useFormat, toFrames, interpolate, spring, Easing, random, SpringPresets, useCue, type Time } from "@fastmotion/core";
 import { useEnter, presetStyle } from "./animate.js";
 
 /* ------------------------------------------------------------------ ScatterGather */
@@ -18,37 +18,104 @@ export interface ScatterGatherProps {
   gatherDuration?: Time;
   /** Max random tilt in degrees. */
   tilt?: number;
-  /** Keep default positions this far from the edges (fractions of [width, height]), so items aren't cut off. */
-  margin?: [number, number];
+  /** Space kept free at the frame edges and between items, as a fraction of the short side. */
+  padding?: number;
   seed?: string;
+  /** Pop per item and a whoosh on the gather. Default true. */
+  sfx?: boolean;
+}
+
+interface Size {
+  w: number;
+  h: number;
+}
+
+/**
+ * Default scatter layout in px: jittered grid points, then pushed apart until no two items
+ * overlap and every item sits fully inside the frame. Deterministic (seeded, fixed iterations).
+ */
+export function scatterLayout(sizes: Size[], W: number, H: number, pad: number, seed: string): Array<[number, number]> {
+  const n = sizes.length;
+  const cols = Math.max(1, Math.round(Math.sqrt(n * (W / H))));
+  const rows = Math.ceil(n / cols);
+  const pts = sizes.map((_, i) => {
+    const r = (k: string) => random(`${seed}:${i}:${k}`);
+    return [((i % cols) + 0.5 + (r("x") - 0.5) * 0.7) / cols * W, (Math.floor(i / cols) + 0.5 + (r("y") - 0.5) * 0.6) / rows * H] as [number, number];
+  });
+  const clampAll = () =>
+    pts.forEach((p, i) => {
+      const { w, h } = sizes[i]!;
+      p[0] = Math.min(Math.max(p[0], w / 2 + pad), W - w / 2 - pad);
+      p[1] = Math.min(Math.max(p[1], h / 2 + pad), H - h / 2 - pad);
+    });
+  clampAll();
+  for (let iter = 0; iter < 80; iter++) {
+    let moved = false;
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        const a = pts[i]!;
+        const b = pts[j]!;
+        const ox = (sizes[i]!.w + sizes[j]!.w) / 2 + pad - Math.abs(a[0] - b[0]);
+        const oy = (sizes[i]!.h + sizes[j]!.h) / 2 + pad - Math.abs(a[1] - b[1]);
+        if (ox <= 0 || oy <= 0) continue;
+        moved = true;
+        // Separate along the axis that needs the smaller push.
+        if (ox / W < oy / H) {
+          const s = a[0] < b[0] ? -1 : 1;
+          a[0] += (s * ox) / 2;
+          b[0] -= (s * ox) / 2;
+        } else {
+          const s = a[1] < b[1] ? -1 : 1;
+          a[1] += (s * oy) / 2;
+          b[1] -= (s * oy) / 2;
+        }
+      }
+    }
+    clampAll();
+    if (!moved) break;
+  }
+  return pts;
 }
 
 /**
  * Chaos → order. Items pop in at scattered spots (notifications, logos, tools), then all get
- * sucked into one point, where you put the product's mark.
+ * sucked into one point, where you put the product's mark. Items are measured, so the default
+ * layout never overlaps them or cuts them off, in any format.
  */
-export function ScatterGather({ children, delay = 0, each = "0.18s", positions, gatherAt, gatherTo = [0.5, 0.5], gatherDuration = "0.6s", tilt = 7, margin, seed = "scatter" }: ScatterGatherProps) {
+export function ScatterGather({ children, delay = 0, each = "0.18s", positions, gatherAt, gatherTo = [0.5, 0.5], gatherDuration = "0.6s", tilt = 7, padding = 0.03, seed = "scatter", sfx = true }: ScatterGatherProps) {
   const frame = useFrame();
   const { fps, width, height } = useVideoConfig();
+  const { unit } = useFormat();
   const items = Children.toArray(children);
   const d = toFrames(delay, fps);
   const step = toFrames(each, fps);
   const g = gatherAt === undefined ? Infinity : toFrames(gatherAt, fps);
-  const isVertical = height > width;
-  // Items are usually wide cards, so vertical frames need a bigger horizontal margin.
-  const [mx, my] = margin ?? (isVertical ? [0.3, 0.12] : [0.16, 0.12]);
   const gd = Math.max(1, toFrames(gatherDuration, fps));
+  const cue = useCue();
+  if (sfx) {
+    items.forEach((_, i) => cue("pop", d + i * step, { volume: 0.5, rate: 0.9 + 0.25 * random(`${seed}:${i}:pitch`) }));
+    if (gatherAt !== undefined) cue("whoosh", g);
+  }
+
+  // Measure untransformed item sizes (offsetWidth ignores transforms) every commit.
+  const els = useRef<Array<HTMLDivElement | null>>([]);
+  const [sizes, setSizes] = useState<Size[]>([]);
+  useLayoutEffect(() => {
+    const next = items.map((_, i) => ({ w: els.current[i]?.offsetWidth ?? 0, h: els.current[i]?.offsetHeight ?? 0 }));
+    if (next.length !== sizes.length || next.some((s, i) => s.w !== sizes[i]!.w || s.h !== sizes[i]!.h)) setSizes(next);
+  });
+  const layout = useMemo(
+    () => (sizes.length === items.length ? scatterLayout(sizes, width, height, unit * padding, seed) : null),
+    [sizes, items.length, width, height, unit, padding, seed],
+  );
 
   return (
     <div style={{ position: "absolute", inset: 0 }}>
       {items.map((child, i) => {
         const r = (k: string) => random(`${seed}:${i}:${k}`);
-        // Default layout: jittered points on a loose grid, so items don't pile up.
-        const cols = Math.max(isVertical ? 2 : 1, Math.round(Math.sqrt(items.length * (width / height))));
-        const rows = Math.ceil(items.length / cols);
-        const gx = ((i % cols) + 0.5 + (r("x") - 0.5) * 0.7) / cols;
-        const gy = (Math.floor(i / cols) + 0.5 + (r("y") - 0.5) * 0.6) / rows;
-        const [fx, fy] = positions?.[i] ?? [mx + gx * (1 - 2 * mx), my + gy * (1 - 2 * my)];
+        const px = positions?.[i] ? [positions[i]![0] * width, positions[i]![1] * height] : (layout?.[i] ?? [width / 2, height / 2]);
+        const fx = px[0]! / width;
+        const fy = px[1]! / height;
         const p = spring({ frame, fps, delay: d + i * step, ...SpringPresets.bouncy });
         // Stagger the pull slightly from the outside in, so it reads as suction, not a cut.
         const dist = Math.hypot(fx - gatherTo[0], fy - gatherTo[1]);
@@ -60,8 +127,10 @@ export function ScatterGather({ children, delay = 0, each = "0.18s", positions, 
         const rot = (r("t") - 0.5) * 2 * tilt * (1 - q);
         const drift = (frame / fps) * (r("d") - 0.5) * 10;
         return (
-          <div key={i} style={{ position: "absolute", left: x, top: y + drift * (1 - q), transform: `translate(-50%, -50%) rotate(${rot}deg) scale(${(0.6 + 0.4 * p) * (1 - 0.85 * q)})`, opacity: Math.min(1, p * 1.5) * (1 - q * q), filter: q > 0 ? `blur(${q * 6}px)` : undefined }}>
-            {child}
+          <div key={i} style={{ position: "absolute", left: x, top: y + drift * (1 - q), transform: `translate(-50%, -50%) rotate(${rot}deg) scale(${(0.6 + 0.4 * p) * (1 - 0.85 * q)})`, opacity: layout || positions ? Math.min(1, p * 1.5) * (1 - q * q) : 0, filter: q > 0 ? `blur(${q * 6}px)` : undefined }}>
+            <div ref={(el) => void (els.current[i] = el)} style={{ width: "max-content" }}>
+              {child}
+            </div>
           </div>
         );
       })}

@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@fastmotion/renderer": "workspace:*",
-    "tsx": "^4.20.0"
+    "tsx": "^4.20.0",
+    "@fastmotion/audio": "workspace:*"
   }
 }

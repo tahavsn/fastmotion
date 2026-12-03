@@ -5,6 +5,8 @@ import { chromium, type Browser } from "playwright";
 import { startServer, type StartedServer } from "./server.js";
 import { FrameEncoder, concatSegments } from "./ffmpeg.js";
 import "./page-globals.js";
+import type { AudioSettings, Cue } from "@fastmotion/core";
+import { buildSoundtrack, muxAudio } from "./soundtrack.js";
 
 export interface CompositionMeta {
   id: string;
@@ -13,7 +15,7 @@ export interface CompositionMeta {
   width: number;
   height: number;
   format: string;
-  audio?: string;
+  audio?: AudioSettings;
 }
 
 export interface RenderOptions {
@@ -29,6 +31,8 @@ export interface RenderOptions {
   /** Render only frames [start, end). */
   frameRange?: [number, number];
   crf?: number;
+  /** Mix and mux the soundtrack (music + SFX cues). Default true. */
+  audio?: boolean;
   onProgress?: (p: { format: string; done: number; total: number }) => void;
 }
 
@@ -37,6 +41,10 @@ export interface RenderResult {
   file: string;
   meta: CompositionMeta;
   seconds: number;
+  /** Frames rendered (less than the composition when --frames is used). */
+  frames: number;
+  /** Soundtrack details, when the video has audio. */
+  audio?: { music: boolean; cues: number; missing: string[] };
 }
 
 export const defaultWorkers = () => Math.max(1, Math.min(6, Math.floor(os.cpus().length / 2)));
@@ -149,6 +157,8 @@ export class Renderer {
 
     const file = path.join(outDir, `${probe.meta.id}-${format}${opts.draft ? "-draft" : ""}.mp4`);
     let meta = probe.meta;
+    const cues = new Map<string, Cue>();
+    let audioInfo: RenderResult["audio"];
     try {
       const segments = await Promise.all(
         chunks.map(async ([a, b], i) => {
@@ -165,6 +175,8 @@ export class Renderer {
               opts.onProgress?.({ format, done, total });
             }
             await enc.finish();
+            // Each page only saw the components it mounted, so merge cues from all workers.
+            for (const c of await opened.page.evaluate(() => window.__fastmotion!.cues())) cues.set(`${c.name}@${c.frame}`, c);
           } catch (e) {
             enc.kill();
             throw e;
@@ -175,10 +187,17 @@ export class Renderer {
         }),
       );
       await concatSegments(segments, file, path.join(tmp, "list.txt"));
+      if (opts.audio !== false) {
+        const track = await buildSoundtrack({ audio: meta.audio, cues: [...cues.values()], fps: meta.fps, range: [start, end], total: meta.durationInFrames, serverUrl: this.server.url, tmp });
+        if (track) {
+          await muxAudio(file, track.wav, tmp);
+          audioInfo = { music: track.hasMusic, cues: track.cueCount, missing: track.missing };
+        }
+      }
     } finally {
       await rm(tmp, { recursive: true, force: true });
     }
-    return { format, file, meta, seconds: (performance.now() - t0) / 1000 };
+    return { format, file, meta, seconds: (performance.now() - t0) / 1000, frames: total, audio: audioInfo };
   }
 
   async close() {

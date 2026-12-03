@@ -4,7 +4,7 @@ Fast, smooth product motion videos for demos and launches, written by your codin
 
 Use the Claude or ChatGPT subscription you already have: Claude Code or Codex writes the video as a React composition, and fastmotion renders it deterministically to MP4. You don't need an API key.
 
-> **Status: early (M1).** Done so far: the engine (frame-driven timeline, springs, multi-format rendering, parallel capture), the motion kit, fonts, and the preview studio. Beat-synced audio, pacing lint and the agent skill are next.
+> **Status: early (M2).** Done so far: the engine, the motion kit, fonts, the preview studio, and beat-synced audio with sound effects. Pacing lint and the agent skill are next.
 
 ## Quick start
 
@@ -21,7 +21,7 @@ pnpm exec fastmotion still composition.tsx --frame 45    # one PNG
 
 Requires Node 20+ and ffmpeg on your PATH.
 
-**Studio keys:** Space play/pause · ←/→ one frame · Shift+←/→ one second · Home/End · L loop · 1/2/3 speed (¼×, ½×, 1×)
+**Studio keys:** Space play/pause · ←/→ one frame · Shift+←/→ one second · Home/End · L loop · M mute · 1/2/3 speed (¼×, ½×, 1×). Music plays in sync, and beat and bar ticks sit under the scrubber.
 
 ## A composition
 
@@ -69,7 +69,46 @@ In any text prop, `*word*` colors that word with the scene accent.
 | Backgrounds | `MeshGradient`, `Solid`, `Spotlight` |
 | Structure | `Series` + `Series.Transition` (`cut`, `crossfade`, `blurScale`, `push`, `pushUp`, `whip`, `zoom`, `reveal`), `EndCard`, `Chip` |
 
-`examples/gallery` uses every component in one 25-second reel.
+`examples/gallery` uses every component in one 25-second reel. `examples/beat-sync` shows cuts, words and pulses locked to the music.
+
+## Music, beats and sound effects
+
+```bash
+fastmotion beats track.mp3            # → track.beats.json (tempo, beats, downbeats)
+fastmotion beats track.mp3 --check    # also writes track.beats-check.wav with a click on every beat
+fastmotion demo-track track.m4a --bpm 118 --bars 8   # synthesized placeholder beat
+```
+
+```tsx
+import { beatGrid, useBeat, type BeatsData } from "@fastmotion/core";
+import beatsJson from "./track.beats.json";
+
+const beats = beatsJson as BeatsData;
+const grid = beatGrid(beats, 30);          // beat(i), bar(i), span(a, b), seconds(a, b), snap(f)
+
+<Series.Scene duration={grid.bar(2)}> … </Series.Scene>          // cut exactly on bar 2
+<WordBuild text="One word per beat." delay={grid.beat(0)} stagger={grid.span(0, 1)} />
+
+function Pulse() {
+  const b = useBeat();                     // { index, inBar, since, progress, hit(decay) }
+  return <div style={{ transform: `scale(${1 + (b?.hit(10) ?? 0) * 0.1})` }} />;
+}
+
+defineComposition({
+  durationInFrames: grid.beat(32),         // exactly 8 bars
+  audio: {
+    src: new URL("./track.mp3", import.meta.url).href,
+    beats,
+    volume: 0.8, offset: 0, fadeOut: 1.2,  // music
+    sfx: { volume: 0.7, sounds: { click: new URL("./my-click.wav", import.meta.url).href } },
+  },
+  …
+});
+```
+
+**Sound effects come with the components.** The cursor clicks, the typewriter plays keystrokes, toasts pop, checks tick, scatter items pop and whoosh on the gather, confetti chimes, and push, whip, zoom and reveal transitions get a swish or whoosh. Every component takes `sfx={false}`; `audio.sfx: false` mutes them all. For your own components, `const cue = useCue(); cue("pop", frame)`.
+
+Built-in sounds (`click`, `key`, `whoosh`, `swish`, `pop`, `tick`, `success`) are synthesized by fastmotion itself. They're deterministic and free of licensing questions, and repeated sounds vary slightly so they don't sound robotic. The mix ducks the music under sound effects, fades it out at the end, and soft-limits the result. `--no-audio` skips the soundtrack.
 
 ## Fonts (`@fastmotion/fonts`)
 
@@ -124,8 +163,9 @@ Presets: `fade`, `up`, `down`, `left`, `right`, `pop`, `blur`, `scale`, `rise`.
 | `@fastmotion/core` | Timeline, `Sequence`, `interpolate`, `spring`, `Easing`, formats (`useFormat().pick`), seeded `random`, studio |
 | `@fastmotion/kit` | Motion vocabulary and the custom-component helpers |
 | `@fastmotion/fonts` | Curated OFL fonts plus `loadFont` for your own |
+| `@fastmotion/audio` | Beat tracking, synthesized SFX, deterministic mixer |
 | `@fastmotion/renderer` | Vite + headless Chromium capture via CDP → ffmpeg (BT.709), parallel workers |
-| `fastmotion` | CLI: `dev`, `render`, `still` |
+| `fastmotion` | CLI: `dev`, `render`, `still`, `beats`, `demo-track` |
 
 ## License
 

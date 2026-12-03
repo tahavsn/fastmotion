@@ -1,0 +1,12 @@
+{
+  "name": "@fastmotion/audio",
+  "version": "0.0.0",
+  "description": "Beat detection, synthesized sound effects and deterministic mixing for fastmotion.",
+  "license": "MIT",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc --noEmit" },
+  "dependencies": {
+    "@fastmotion/core": "workspace:*"
+  }
+}
