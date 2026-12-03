@@ -30,7 +30,8 @@ Render options:
       --draft            Half resolution, fast encode (for review)
   -w, --workers <n>      Parallel browser pages
       --frames <a-b>     Render only frames a..b-1
-      --crf <n>          x264 quality (default 16)
+      --crf <n>          x264 quality (default 14)
+      --density <n>      Pixel density: 2 = 4K masters from the 1080p layout (default), 1 = 1080p
       --no-audio         Skip music and sound effects
 
 Lint / review / analyze options:
@@ -97,6 +98,7 @@ async function main() {
       every: { type: "string" },
       local: { type: "string" },
       fix: { type: "boolean" },
+      density: { type: "string" },
       sheets: { type: "string" },
     },
   });
@@ -147,6 +149,7 @@ async function main() {
         draft: values.draft,
         workers: values.workers ? Number(values.workers) : undefined,
         crf: values.crf ? Number(values.crf) : undefined,
+        density: values.density ? Number(values.density) : undefined,
         audio: !values["no-audio"],
         frameRange,
         onProgress: ({ format, done, total }) => {
@@ -158,7 +161,7 @@ async function main() {
       if (process.stdout.isTTY) process.stdout.write("\n");
       for (const r of results) {
         const fps = (r.frames / r.seconds).toFixed(1);
-        console.log(`✓ ${path.relative(process.cwd(), r.file)}  (${r.meta.width}×${r.meta.height}, ${r.seconds.toFixed(1)}s, ${fps} frames/s)`);
+        console.log(`✓ ${path.relative(process.cwd(), r.file)}  (${r.width}×${r.height}, ${r.seconds.toFixed(1)}s, ${fps} frames/s)`);
         if (r.audio) console.log(`  audio: ${r.audio.music ? "music + " : ""}${r.audio.cues} sound cues`);
         if (r.audio?.missing.length) console.warn(`  ⚠ no sound for cue(s): ${r.audio.missing.join(", ")}. Add them to audio.sfx.sounds.`);
       }

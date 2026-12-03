@@ -46,7 +46,7 @@ node packages/cli/bin/fastmotion.js doctor --fix   # once: checks Node + ffmpeg,
 cd examples/gallery
 pnpm exec fastmotion dev composition.tsx                 # studio: scrub, step frames, switch formats
 pnpm exec fastmotion render composition.tsx --draft      # half-res, fast, for review
-pnpm exec fastmotion render composition.tsx              # final, every format → out/
+pnpm exec fastmotion render composition.tsx              # final 4K masters, every format → out/
 pnpm exec fastmotion still composition.tsx --frame 45    # one PNG
 ```
 

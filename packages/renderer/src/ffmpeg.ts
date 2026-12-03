@@ -6,7 +6,7 @@ export interface EncoderOptions {
   output: string;
   /** Halve the resolution (for quick review renders). */
   draft?: boolean;
-  /** x264 quality: lower is better. 16 is visually lossless for UI motion. */
+  /** x264 quality: lower is better. 14 keeps gradients and thin UI text clean. */
   crf?: number;
   /** Image codec of the piped frames. */
   input?: "png" | "jpeg";
@@ -27,12 +27,15 @@ export class FrameEncoder {
   private stderr = "";
   private exited: Promise<void>;
 
-  constructor({ fps, output, draft = false, crf = 16, input = "png" }: EncoderOptions) {
+  constructor({ fps, output, draft = false, crf = 14, input = "png" }: EncoderOptions) {
     const args = [
       "-y", "-loglevel", "error",
       "-f", "image2pipe", "-framerate", String(fps), "-c:v", input === "png" ? "png" : "mjpeg", "-i", "-",
       "-vf", videoFilter(draft),
-      "-c:v", "libx264", "-preset", draft ? "veryfast" : "medium", "-crf", String(draft ? 23 : crf),
+      "-c:v", "libx264", "-preset", draft ? "veryfast" : "slow", "-crf", String(draft ? 23 : crf),
+      // Motion graphics: aq-mode 3 spends bits on dark, flat areas (where gradients band), and
+      // keeping psy-rd low avoids ringing around crisp UI edges.
+      ...(draft ? [] : ["-x264-params", "aq-mode=3:aq-strength=0.9:psy-rd=0.6,0.0:deblock=-1,-1"]),
       "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
       "-movflags", "+faststart",
       output,

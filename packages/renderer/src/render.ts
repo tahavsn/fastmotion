@@ -28,6 +28,11 @@ export interface RenderOptions {
   draft?: boolean;
   /** Capture at this scale (e.g. 0.25) for fast analysis renders. Implies draft encoding. */
   scale?: number;
+  /**
+   * Pixel density. 2 (the default for final renders) makes 4K masters from a 1080p layout
+   * (3840×2160 / 2160×3840): crisp on Retina and 4K screens. 1 renders at the layout size.
+   */
+  density?: number;
   /** Number of parallel browser pages. */
   workers?: number;
   /** Render only frames [start, end). */
@@ -45,6 +50,9 @@ export interface RenderResult {
   seconds: number;
   /** Frames rendered (less than the composition when --frames is used). */
   frames: number;
+  /** Size of the video file in pixels (layout size × density, halved for drafts). */
+  width: number;
+  height: number;
   /** Soundtrack details, when the video has audio. */
   audio?: { music: boolean; cues: number; missing: string[] };
 }
@@ -52,8 +60,9 @@ export interface RenderResult {
 export const defaultWorkers = () => Math.max(1, Math.min(6, Math.floor(os.cpus().length / 2)));
 
 /** Open a page for a format and wait until the composition is mounted in render mode. */
-async function openPage(browser: Browser, url: string, format: string | undefined, size?: { width: number; height: number }) {
-  const page = await browser.newPage({ viewport: size ?? { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+async function openPage(browser: Browser, url: string, format: string | undefined, size?: { width: number; height: number }, density = 1) {
+  // density 2 renders every CSS pixel as 2×2 device pixels: same layout, twice the resolution.
+  const page = await browser.newPage({ viewport: size ?? { width: 1920, height: 1080 }, deviceScaleFactor: density });
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const q = new URLSearchParams({ render: "1", ...(format ? { format } : {}) });
@@ -189,16 +198,18 @@ export class Renderer {
     try {
       const segments = await Promise.all(
         chunks.map(async ([a, b], i) => {
-          const opened = await openPage(this.browser, this.server.url, format, size);
+          const scaled = opts.scale !== undefined && opts.scale !== 1;
+          const density = opts.draft || scaled ? 1 : (opts.density ?? 2);
+          const opened = await openPage(this.browser, this.server.url, format, size, density);
           meta = opened.meta;
           const seg = path.join(tmp, `seg-${String(i).padStart(3, "0")}.mp4`);
-          const scaled = opts.scale !== undefined && opts.scale !== 1;
           const kind: ImageKind = opts.draft || scaled ? "jpeg" : "png";
           // A scaled capture is already small: encode it as is, no further halving.
           const enc = new FrameEncoder({ fps: meta.fps, output: seg, draft: opts.draft && !scaled, crf: scaled ? 23 : opts.crf, input: kind });
           try {
             for (let f = a; f < b; f++) {
-              await enc.write(await opened.capture(f, kind, opts.scale ?? 1));
+              // CDP's clipped screenshots ignore device density, so the clip scale carries it.
+              await enc.write(await opened.capture(f, kind, (opts.scale ?? 1) * density));
               if (opened.errors.length) throw new Error(`Error at frame ${f}: ${opened.errors.join("\n")}`);
               done++;
               opts.onProgress?.({ format, done, total });
@@ -226,7 +237,10 @@ export class Renderer {
     } finally {
       await rm(tmp, { recursive: true, force: true });
     }
-    return { format, file, meta, seconds: (performance.now() - t0) / 1000, frames: total, audio: audioInfo };
+    const scaled = opts.scale !== undefined && opts.scale !== 1;
+    const factor = opts.draft && !scaled ? 0.5 : scaled ? opts.scale! : (opts.density ?? 2);
+    const even = (n: number) => Math.round((n * factor) / 2) * 2;
+    return { format, file, meta, seconds: (performance.now() - t0) / 1000, frames: total, width: even(meta.width), height: even(meta.height), audio: audioInfo };
   }
 
   /**

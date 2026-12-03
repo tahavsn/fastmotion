@@ -116,7 +116,7 @@ Then do all of this. Each part is mandatory:
 ### Step 7: Render and hand off
 
 ```bash
-npx fastmotion render composition.tsx     # final quality, every format, with music + SFX → out/
+npx fastmotion render composition.tsx     # final: 4K masters (2× density), every format, music + SFX → out/
 ```
 
 Tell the user where the files are and how long the video runs. Give the one-line story. List what you assumed and what they might change, such as swapping the placeholder music (`npx fastmotion beats`) or re-timing a scene in `composition.tsx`. Offer `npx fastmotion dev composition.tsx` for live preview.
@@ -155,7 +155,7 @@ out/                renders, review report, strips (gitignored)
 | `npx fastmotion still composition.tsx --frame <n> [-f vertical]` | One frame as PNG |
 | `npx fastmotion lint composition.tsx [--json]` | Pacing, text size, safe area, CSS animation, beat sync |
 | `npx fastmotion review composition.tsx [--json]` | Draft renders + metrics + contact sheets + lint → `out/review/report.md` |
-| `npx fastmotion render composition.tsx [--draft] [-f landscape]` | Final MP4s with audio |
+| `npx fastmotion render composition.tsx [--draft] [-f landscape] [--density 1]` | Final MP4s with audio: 4K by default (crisp on Retina/4K screens); `--density 1` for 1080p; `--draft` for quick half-res checks |
 | `npx fastmotion beats <audio> [--check]` | Tempo, beats and downbeats → JSON |
 | `npx fastmotion analyze <video.mp4> --sheets <dir>` | Measure any video's pacing, e.g. a reference the user likes |
 | `npx fastmotion doctor [--fix]` | Check Node, ffmpeg, Chromium; `--fix` installs Chromium |
