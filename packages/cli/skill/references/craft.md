@@ -32,6 +32,7 @@ Sizes are fractions of the short side (`unit`), so they look the same in 16:9 an
 | Absolute minimum | 0.022 (lint warns), 0.0167 (lint errors) | 24 / 18 | | |
 
 - In 9:16, keep the same `size` (unit is the width, 1080) but use **fewer words per line**. Bump headline sizes about 10% with `pick({ landscape: 0.08, vertical: 0.088 })` when the line is short.
+- **Control line breaks** in 9:16 rather than letting a headline wrap awkwardly: `"Standups,\nwithout the meeting."` forces a break, and a non-breaking space (`\u00A0`) keeps two words together. Use `pick()` to break only in vertical.
 - Two weights per video at most. Use the product's own typeface, or one bundled font (Geist, Inter, Manrope, Plus Jakarta Sans, DM Sans…).
 - Center headlines by default. Left-align only next to UI in a split layout.
 

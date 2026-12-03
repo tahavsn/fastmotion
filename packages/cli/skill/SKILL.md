@@ -81,7 +81,7 @@ Scenes are placed with `beats={[from, to]}`, so the cut points follow the new tr
 
 ### Step 5: Build
 
-Build one scene per file in `scenes/` and assemble the timeline in `composition.tsx`. Use the kit: `references/patterns.md` has tested recipes for every common moment, and `references/api.md` has every component and prop. Don't guess prop names; look them up.
+Build one scene per file in `scenes/` and assemble the timeline in `composition.tsx`. Delete the template's scenes and UI that your storyboard doesn't use, so the project only contains your video. Use the kit: `references/patterns.md` has tested recipes for every common moment, and `references/api.md` has every component and prop. Don't guess prop names; look them up.
 
 After each scene or two, check it **without** a full render:
 

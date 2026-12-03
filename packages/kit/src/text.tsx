@@ -8,15 +8,22 @@ import { useTheme, useAccent } from "./theme.js";
 export interface Token {
   text: string;
   accent: boolean;
+  /** A forced line break ("\n" in the text). */
+  br?: boolean;
 }
 
-/** Split text into words; `*word*` or `*several words*` marks accent words. */
+/**
+ * Split text into words. `*word*` or `*several words*` marks accent words, "\n" forces a
+ * line break, and a non-breaking space (\u00A0) keeps two words together on one line.
+ */
 export function parseWords(text: string): Token[] {
   const out: Token[] = [];
-  const re = /\*([^*]+)\*|(\S+)/g;
+  // Words are separated by ordinary spaces/tabs only, so U+00A0 stays inside a word.
+  const re = /\n|\*([^*]+)\*|([^ \t\n*]+)/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) {
-    if (m[1]) for (const w of m[1].split(/\s+/).filter(Boolean)) out.push({ text: w, accent: true });
+    if (m[0] === "\n") out.push({ text: "", accent: false, br: true });
+    else if (m[1]) for (const w of m[1].split(/[ \t]+/).filter(Boolean)) out.push({ text: w, accent: true });
     else out.push({ text: m[2]!, accent: false });
   }
   return out;
@@ -72,6 +79,7 @@ function useTypeStyle({ size = 0.085, weight = 700, color, align = "center", fon
 /* ------------------------------------------------------------------ WordBuild */
 
 export interface WordBuildProps extends TypeStyleProps {
+  /** Supports *accent*, "\n" for a line break, and \u00A0 to keep two words together. */
   text: string;
   delay?: Time;
   /** Time between words. */
@@ -96,6 +104,7 @@ export function WordBuild({ text, delay = 0, stagger = "0.09s", preset = "rise",
   return (
     <p style={{ ...css, display: "flex", flexWrap: "wrap", justifyContent: align === "center" ? "center" : align === "right" ? "flex-end" : "flex-start", columnGap: "0.26em" }}>
       {words.map((w, i) => {
+        if (w.br) return <span key={i} style={{ flexBasis: "100%", height: 0 }} />;
         const p = spring({ frame, fps, delay: d + i * s, ...SpringPresets.snappy });
         const enter = presetStyle(preset, p, (css.fontSize as number) * 0.5);
         const leave = exit > 0 ? presetStyle(outPreset, 1 - exit, (css.fontSize as number) * 0.3) : {};

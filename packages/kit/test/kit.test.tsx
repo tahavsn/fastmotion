@@ -13,6 +13,10 @@ describe("parseWords", () => {
     ]);
     expect(parseWords("Tell Lena. *She plans it.*").filter((w) => w.accent).map((w) => w.text)).toEqual(["She", "plans", "it."]);
   });
+  it("supports forced line breaks and non-breaking spaces", () => {
+    const w = parseWords("Standups,\nwithout the\u00A0meeting.");
+    expect(w.map((x) => (x.br ? "<br>" : x.text))).toEqual(["Standups,", "<br>", "without", "the\u00A0meeting."]);
+  });
 });
 
 describe("planSeries", () => {

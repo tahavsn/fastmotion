@@ -22,7 +22,7 @@ export const targets = {
   holdError: 2.5,
   /** A hold that runs to the end of the video (the end card) may last this long. */
   endHoldAllowed: 5,
-  /** Max share of runtime spent in holds longer than 1s. */
+  /** Max share of runtime spent in holds longer than 1s, not counting the end card's rest. */
   heldPctMax: 20,
 
   /** Text smaller than this (fraction of the short side) is a warning... */

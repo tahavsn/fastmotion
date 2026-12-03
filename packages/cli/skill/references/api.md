@@ -667,7 +667,7 @@ Headline that arrives word by word ("One → Endless → Endless creativity.").
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `text` | `string` |  |  |
+| `text` | `string` |  | Supports *accent*, "\n" for a line break, and \u00A0 to keep two words together. |
 | `delay?` | `Time` | `0` |  |
 | `stagger?` | `Time` | `"0.09s"` | Time between words. |
 | `preset?` | `Preset` | `"rise"` |  |
@@ -789,7 +789,8 @@ Hand-drawn stroke that draws itself under inline content (Notion's "new").
 
 #### `parseWords()`
 
-Split text into words; `*word*` or `*several words*` marks accent words.
+Split text into words. `*word*` or `*several words*` marks accent words, "\n" forces a
+line break, and a non-breaking space (\u00A0) keeps two words together on one line.
 
 ```ts
 parseWords(text: string) => Token[]

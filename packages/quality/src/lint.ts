@@ -50,8 +50,11 @@ export function pacingIssues(a: Analysis, format: string): Issue[] {
       });
     }
   }
-  if (a.heldPct > targets.heldPctMax) {
-    issues.push({ severity: "warning", rule: "held-time", format, message: `${a.heldPct}% of the runtime sits in holds longer than 1s (references: 1–21%).`, hint: "Shorten scenes or add micro-motion so a new beat lands every 0.75–1.5s." });
+  // The end card's allowed rest doesn't count: this is about waiting *during* the story.
+  const midHeld = a.holds.filter((h) => h.duration > 1 && h.end < a.duration - 1).reduce((s, h) => s + h.duration, 0);
+  const midPct = Math.round((100 * midHeld) / a.duration);
+  if (midPct > targets.heldPctMax) {
+    issues.push({ severity: "warning", rule: "held-time", format, message: `${midPct}% of the runtime (before the end card) sits in holds longer than 1s.`, hint: "Shorten scenes or add micro-motion so a new beat lands every 0.75–1.5s." });
   }
   return issues;
 }
