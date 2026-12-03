@@ -1,0 +1,8 @@
+node_modules/
+dist/
+out/
+.fastmotion/
+*.log
+.DS_Store
+# Downloaded inspiration videos are third-party copyrighted material. Never commit them.
+references/

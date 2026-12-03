@@ -1,0 +1,19 @@
+{
+  "name": "@fastmotion/example-hello",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "fastmotion dev composition.tsx",
+    "render": "fastmotion render composition.tsx",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fastmotion/core": "workspace:*",
+    "fastmotion": "workspace:*",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0"
+  }
+}

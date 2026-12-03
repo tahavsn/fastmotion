@@ -1,0 +1,17 @@
+{
+  "name": "fastmotion",
+  "version": "0.0.0",
+  "description": "Fast, smooth product motion videos, written by your coding agent.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "fastmotion": "./bin/fastmotion.js"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fastmotion/renderer": "workspace:*",
+    "tsx": "^4.20.0"
+  }
+}

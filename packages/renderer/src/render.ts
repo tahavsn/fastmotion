@@ -1,0 +1,202 @@
+import os from "node:os";
+import path from "node:path";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { chromium, type Browser } from "playwright";
+import { startServer, type StartedServer } from "./server.js";
+import { FrameEncoder, concatSegments } from "./ffmpeg.js";
+import "./page-globals.js";
+
+export interface CompositionMeta {
+  id: string;
+  fps: number;
+  durationInFrames: number;
+  width: number;
+  height: number;
+  format: string;
+  audio?: string;
+}
+
+export interface RenderOptions {
+  /** Path to a file that default-exports defineComposition(...). */
+  entry: string;
+  /** Format names to render, or "all". Defaults to "all". */
+  formats?: string[] | "all";
+  outDir?: string;
+  /** Half resolution and faster encoding, for quick review. */
+  draft?: boolean;
+  /** Number of parallel browser pages. */
+  workers?: number;
+  /** Render only frames [start, end). */
+  frameRange?: [number, number];
+  crf?: number;
+  onProgress?: (p: { format: string; done: number; total: number }) => void;
+}
+
+export interface RenderResult {
+  format: string;
+  file: string;
+  meta: CompositionMeta;
+  seconds: number;
+}
+
+export const defaultWorkers = () => Math.max(1, Math.min(6, Math.floor(os.cpus().length / 2)));
+
+/** Open a page for a format and wait until the composition is mounted in render mode. */
+async function openPage(browser: Browser, url: string, format: string | undefined, size?: { width: number; height: number }) {
+  const page = await browser.newPage({ viewport: size ?? { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const q = new URLSearchParams({ render: "1", ...(format ? { format } : {}) });
+  await page.goto(`${url}?${q}`);
+  try {
+    await page.waitForFunction(() => window.__fastmotion || window.__fastmotionError, null, { timeout: 60_000 });
+  } catch {
+    throw new Error(`Composition did not mount within 60s.${errors.length ? "\n" + errors.join("\n") : ""}`);
+  }
+  const err = await page.evaluate(() => window.__fastmotionError);
+  if (err || errors.length) throw new Error(err ?? errors.join("\n"));
+  const meta = (await page.evaluate(() => window.__fastmotion!.meta)) as CompositionMeta;
+  const formats = await page.evaluate(() => window.__fastmotion!.formats);
+  const cdp = await page.context().newCDPSession(page);
+
+  /**
+   * Seek, then capture through CDP directly. That is about 5× faster than page.screenshot(),
+   * which adds its own waits and re-encodes. PNG is lossless (finals); JPEG is for drafts.
+   */
+  const capture = async (frame: number, kind: ImageKind = "png"): Promise<Buffer> => {
+    await page.evaluate((f) => window.__fastmotion!.seek(f), frame);
+    const { data } = await cdp.send("Page.captureScreenshot", {
+      format: kind,
+      ...(kind === "jpeg" ? { quality: 92 } : {}),
+      optimizeForSpeed: true,
+      clip: { x: 0, y: 0, width: meta.width, height: meta.height, scale: 1 },
+    });
+    return Buffer.from(data, "base64");
+  };
+  return { page, meta, formats, errors, capture };
+}
+
+type ImageKind = "png" | "jpeg";
+
+/** Split [start, end) into `n` contiguous chunks. */
+export function chunkFrames(start: number, end: number, n: number): Array<[number, number]> {
+  const total = end - start;
+  const count = Math.max(1, Math.min(n, total));
+  const out: Array<[number, number]> = [];
+  for (let i = 0; i < count; i++) {
+    const a = start + Math.floor((total * i) / count);
+    const b = start + Math.floor((total * (i + 1)) / count);
+    if (b > a) out.push([a, b]);
+  }
+  return out;
+}
+
+export class Renderer {
+  private constructor(
+    private server: StartedServer,
+    private browser: Browser,
+  ) {}
+
+  static async start(entry: string): Promise<Renderer> {
+    const server = await startServer(entry, { hmr: false });
+    try {
+      const browser = await chromium.launch({
+        // Fixed color profile and no GPU, so frames match across machines.
+        args: ["--force-color-profile=srgb", "--disable-gpu", "--font-render-hinting=none", "--hide-scrollbars"],
+      });
+      return new Renderer(server, browser);
+    } catch (e) {
+      await server.close();
+      throw new Error(
+        `Could not launch Chromium: ${(e as Error).message}\nRun "npx playwright install chromium" once to download it.`,
+      );
+    }
+  }
+
+  async formats(): Promise<{ meta: CompositionMeta; formats: Record<string, { width: number; height: number }> }> {
+    const { page, meta, formats } = await openPage(this.browser, this.server.url, undefined);
+    await page.close();
+    return { meta, formats };
+  }
+
+  /** Capture a single frame as PNG. */
+  async still(frame: number, format?: string): Promise<{ png: Buffer; meta: CompositionMeta }> {
+    const probe = await this.formats();
+    const name = format ?? probe.meta.format;
+    const size = probe.formats[name];
+    if (!size) throw new Error(`Unknown format "${name}". Available: ${Object.keys(probe.formats).join(", ")}`);
+    const { page, meta, capture } = await openPage(this.browser, this.server.url, name, size);
+    try {
+      return { png: await capture(frame, "png"), meta };
+    } finally {
+      await page.close();
+    }
+  }
+
+  async renderFormat(format: string, opts: Omit<RenderOptions, "entry" | "formats">): Promise<RenderResult> {
+    const t0 = performance.now();
+    const probe = await this.formats();
+    const size = probe.formats[format];
+    if (!size) throw new Error(`Unknown format "${format}". Available: ${Object.keys(probe.formats).join(", ")}`);
+
+    const outDir = path.resolve(opts.outDir ?? "out");
+    await mkdir(outDir, { recursive: true });
+    const tmp = await mkdtemp(path.join(os.tmpdir(), "fastmotion-"));
+    const [start, end] = opts.frameRange ?? [0, probe.meta.durationInFrames];
+    const chunks = chunkFrames(start, end, opts.workers ?? defaultWorkers());
+    const total = end - start;
+    let done = 0;
+
+    const file = path.join(outDir, `${probe.meta.id}-${format}${opts.draft ? "-draft" : ""}.mp4`);
+    let meta = probe.meta;
+    try {
+      const segments = await Promise.all(
+        chunks.map(async ([a, b], i) => {
+          const opened = await openPage(this.browser, this.server.url, format, size);
+          meta = opened.meta;
+          const seg = path.join(tmp, `seg-${String(i).padStart(3, "0")}.mp4`);
+          const kind: ImageKind = opts.draft ? "jpeg" : "png";
+          const enc = new FrameEncoder({ fps: meta.fps, output: seg, draft: opts.draft, crf: opts.crf, input: kind });
+          try {
+            for (let f = a; f < b; f++) {
+              await enc.write(await opened.capture(f, kind));
+              if (opened.errors.length) throw new Error(`Error at frame ${f}: ${opened.errors.join("\n")}`);
+              done++;
+              opts.onProgress?.({ format, done, total });
+            }
+            await enc.finish();
+          } catch (e) {
+            enc.kill();
+            throw e;
+          } finally {
+            await opened.page.close();
+          }
+          return seg;
+        }),
+      );
+      await concatSegments(segments, file, path.join(tmp, "list.txt"));
+    } finally {
+      await rm(tmp, { recursive: true, force: true });
+    }
+    return { format, file, meta, seconds: (performance.now() - t0) / 1000 };
+  }
+
+  async close() {
+    await this.browser.close();
+    await this.server.close();
+  }
+}
+
+/** Render a composition to one MP4 per format. */
+export async function render(opts: RenderOptions): Promise<RenderResult[]> {
+  const r = await Renderer.start(opts.entry);
+  try {
+    const { formats } = await r.formats();
+    const names = !opts.formats || opts.formats === "all" ? Object.keys(formats) : opts.formats;
+    const results: RenderResult[] = [];
+    for (const name of names) results.push(await r.renderFormat(name, opts));
+    return results;
+  } finally {
+    await r.close();
+  }
+}
