@@ -56,7 +56,7 @@ export type SfxName = "click" | "key" | "whoosh" | "swish" | "pop" | "tick" | "s
 
 export interface BeatGrid {
   bpm: number;
-  /** Frame of beat i (0-based). Extends past the detected beats at the tempo. */
+  /** Frame of beat i (0-based; fractions like 1.5 work). Extends past the detected beats at the tempo. */
   beat(i: number): number;
   /** Frame of bar i (0-based), assuming 4/4. */
   bar(i: number): number;
@@ -80,10 +80,15 @@ export function beatGrid(data: BeatsData, fps: number, offset = 0): BeatGrid {
   const first = data.downbeats.map((t) => t - offset).find((t) => t >= -1e-6);
   // Index of the first downbeat in `times`, so bar(i) lines up with the music's real bars.
   const barStart = first === undefined ? 0 : Math.max(0, times.findIndex((t) => Math.abs(t - first) < period / 2));
-  const at = (i: number): number => {
+  const whole = (i: number): number => {
     if (i < 0) return times[0]! + i * period;
     if (i < times.length) return times[i]!;
     return times.at(-1)! + (i - times.length + 1) * period;
+  };
+  // Fractional beats (1.5 = the "and" after beat 1) interpolate between their neighbours.
+  const at = (i: number): number => {
+    const f = Math.floor(i);
+    return f === i ? whole(i) : whole(f) + (whole(f + 1) - whole(f)) * (i - f);
   };
   const toFrame = (s: number) => Math.round(s * fps);
   return {

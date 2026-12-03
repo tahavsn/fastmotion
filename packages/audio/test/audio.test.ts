@@ -71,6 +71,8 @@ describe("beatGrid", () => {
     expect(g.seconds(0, 4)).toBe(2);
     expect(g.snap(40)).toBe(45);
     expect(g.indexAt(46)).toBe(2);
+    expect(g.beat(1.5)).toBe(38); // halfway between 1.0s and 1.5s
+    expect(g.span(0, 0.5)).toBe(8);
   });
   it("applies the audio offset", () => {
     const g = beatGrid(data, 30, 1);

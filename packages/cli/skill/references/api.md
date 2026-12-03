@@ -430,7 +430,7 @@ interface BeatsData {
 ```ts
 interface BeatGrid {
   bpm: number;
-  beat: (i: number) => number; // Frame of beat i (0-based). Extends past the detected beats at the tempo.
+  beat: (i: number) => number; // Frame of beat i (0-based; fractions like 1.5 work). Extends past the detected beats at the tempo.
   bar: (i: number) => number; // Frame of bar i (0-based), assuming 4/4.
   span: (a: number, b: number) => number; // Frames from beat a to beat b. Use for Scene durations.
   seconds: (a: number, b: number) => number; // Seconds from beat a to beat b. Use for the composition duration.
