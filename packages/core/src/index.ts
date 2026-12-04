@@ -20,4 +20,5 @@ export { Easing, bezier, type EasingFn } from "./easing.js";
 export { spring, springDuration, SpringPresets, type SpringConfig, type SpringOptions } from "./spring.js";
 export { random, randomRange } from "./random.js";
 export { delayRender } from "./delay.js";
-export { beatGrid, useBeats, useBeat, useCue, collectCues, type BeatsData, type BeatGrid, type BeatState, type AudioSettings, type SfxSettings, type SfxName, type Cue } from "./audio.js";
+export { beatGrid, useBeats, useBeat, useCue, collectCues, type BeatsData, type BeatGrid, type BeatState, type AudioSettings, type SfxSettings, type VoiceSettings, type SfxName, type SfxAlias, type Cue } from "./audio.js";
+export type { SfxId } from "./sfx-ids.js";

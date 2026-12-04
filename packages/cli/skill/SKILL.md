@@ -157,6 +157,7 @@ out/                renders, review report, strips (gitignored)
 | `npx fastmotion review composition.tsx [--json]` | Draft renders + metrics + contact sheets + lint → `out/review/report.md` |
 | `npx fastmotion render composition.tsx [--draft] [-f landscape] [--density 1]` | Final MP4s with audio: 4K by default (crisp on Retina/4K screens); `--density 1` for 1080p; `--draft` for quick half-res checks |
 | `npx fastmotion beats <audio> [--check]` | Tempo, beats and downbeats → JSON |
+| `npx fastmotion envelope <audio>` | Per-frame loudness of a voice clip → JSON, to drive an orb or waveform |
 | `npx fastmotion analyze <video.mp4> --sheets <dir>` | Measure any video's pacing, e.g. a reference the user likes |
 | `npx fastmotion doctor [--fix]` | Check Node, ffmpeg, Chromium; `--fix` installs Chromium |
 
@@ -171,6 +172,7 @@ Read these when you reach the matching step. Don't load them all up front.
 | `references/patterns.md` | Step 5: tested scene recipes (hook, reveal, type-and-click, UI push-in, AI chat, number payoff, word swap, end card, …) |
 | `references/api.md` | Step 5: every component, hook and prop (generated from the source) |
 | `references/ui-rebuild.md` | Step 2: turning a real product into video UI |
-| `references/audio.md` | Step 4: music choice, beats, sound effects |
+| `references/audio.md` | Step 4: music choice, beats, how and where to use sound effects |
+| `references/sounds.md` | Step 5: the 320 bundled sounds, what each is for, and its id |
 | `references/review.md` | Step 6: lint rule → fix, visual problems → fix, when to stop |
 | `references/troubleshooting.md` | Errors from install, render, fonts, audio, camera framing |

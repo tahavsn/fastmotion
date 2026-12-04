@@ -1,0 +1,46 @@
+{
+  "name": "@fastmotion/sfx",
+  "version": "0.2.1",
+  "description": "320 CC0 sound effects with sync points and levels (SFX Kit by Wyzowl), bundled for fastmotion.",
+  "keywords": [
+    "sfx",
+    "sound-effects",
+    "cc0",
+    "video"
+  ],
+  "license": "MIT AND CC0-1.0",
+  "author": "tahabisgin",
+  "homepage": "https://github.com/tahavsn/fastmotion#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tahavsn/fastmotion.git",
+    "directory": "packages/sfx"
+  },
+  "bugs": {
+    "url": "https://github.com/tahavsn/fastmotion/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./sounds.json": "./sounds.json",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "prepack": "cp ../../LICENSE LICENSE"
+  },
+  "files": [
+    "src",
+    "sounds",
+    "sounds.json",
+    "README.md",
+    "LICENSE",
+    "LICENSE-SOUNDS"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

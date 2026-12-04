@@ -396,14 +396,17 @@ useBeat() => BeatState | null
 #### `useCue()`
 
 Returns a function that schedules a sound effect at a time relative to the current
-sequence. Cues outside the sequence are dropped (a clipped scene doesn't play its sounds).
+sequence. `at` is the *moment* the sound meets: the click, the landing, the peak of a move.
+Library sounds start early by their sync point, so a riser cued on the reveal frame builds
+up to it. Cues outside the sequence are dropped (a clipped scene doesn't play its sounds).
 
   const cue = useCue();
   cue("click", arriveFrame);
-  cue("key", t, { volume: 0.3, rate: 1.1 });
+  cue("riser", revealFrame);
+  cue("typing", typeStart, { length: typeEnd - typeStart, volume: 0.6 });
 
 ```ts
-useCue() => (name: SfxName, at: number, opts?: { volume?: number | undefined; rate?: number | undefined; } | undefined) => void
+useCue() => (name: SfxName, at: number, opts?: { volume?: number | undefined; rate?: number | undefined; length?: number | undefined; } | undefined) => void
 ```
 
 #### `collectCues()`
@@ -462,7 +465,8 @@ interface AudioSettings {
   offset?: number; // Seconds into the track where the video starts. Beat times are shifted to match.
   fadeOut?: number; // Fade the music out over the last N seconds. Default 1.2.
   loudness?: number | false; // Master loudness in LUFS (integrated), with a −1.5 dBTP ceiling. Default −14, the usual
-  sfx?: boolean | SfxSettings; // Sound effects. `false` mutes every cue. Default on.
+  sfx?: boolean | SfxSettings; // Sound effects. `false` mutes every cue (voice clips still play). Default on.
+  voice?: VoiceSettings; // Spoken lines: narration, a user talking to the product, an assistant's reply.
 }
 ```
 
@@ -471,16 +475,43 @@ interface AudioSettings {
 ```ts
 interface SfxSettings {
   volume?: number; // Master SFX volume (0–1). Default 0.7.
-  sounds?: Record<string, string>; // Override or add sounds: { click: new URL("./click.wav", import.meta.url).href }.
+  sounds?: Record<string, string>; // Override or add sounds: { click: new URL("./click.wav", import.meta.url).href }. Custom sounds play from their first sample.
+}
+```
+
+#### type `VoiceSettings`
+
+```ts
+interface VoiceSettings {
+  sounds: Record<string, string>; // Voice clips by name: { lena: new URL("./assets/lena.wav", import.meta.url).href }. Play one
+  volume?: number; // Voice gain (0–1, not affected by the SFX volume). Default 1.
+  duck?: number; // How far the music dips while a clip plays (0–1). Default 0.75, about −12 dB.
 }
 ```
 
 #### type `SfxName`
 
-Built-in sounds (synthesized by
+A sound to cue: a short name (`SfxAlias`), any of the 320 library ids (`SfxId`, listed in the
+skill's references/sounds.md), or a name you added in `audio.sfx.sounds`.
 
 ```ts
-export type SfxName = "click" | "key" | "whoosh" | "swish" | "pop" | "tick" | "success" | (string & {});
+export type SfxName = SfxAlias | SfxId | (string & {});
+```
+
+#### type `SfxAlias`
+
+Short names for the most used library sounds:
+
+- `click` mouse click · `tap` touchscreen tap · `toggle` / `tick` switch on, checkbox
+- `key` one short, dry keypress (synthesized; `Typewriter` plays one per character)
+- `typing` / `typing-quick` a typing bed; give the cue a `length` and it picks and trims one to fit
+- `pop` something appearing · `success` a task done · `swipe` finger across glass
+- `swish` quick move · `whoosh` scene transition · `reverse` air pulled into a cut
+- `riser` build into a reveal · `boom` a title or logo landing · `sub` deep drop after a build
+- `shimmer` a highlight lighting up · `sting` logo ending
+
+```ts
+export type SfxAlias = | "click" | "tap" | "key" | "typing" | "typing-quick" | "pop" | "toggle" | "tick" | "success" | "whoosh" | "swish" | "swipe" | "riser" | "reverse" | "boom" | "sub" | "shimmer" | "sting";
 ```
 
 #### type `Cue`
@@ -488,10 +519,21 @@ export type SfxName = "click" | "key" | "whoosh" | "swish" | "pop" | "tick" | "s
 ```ts
 interface Cue {
   name: SfxName;
-  frame: number; // Absolute frame in the composition.
+  frame: number; // Absolute frame of the moment the sound meets (its sync point lands here).
+  length?: number; // Cut the sound off (with a short fade) this many frames after `frame`.
   volume: number; // 0–1, multiplied with the master SFX volume.
   rate: number; // Playback rate (pitch); 1 = original.
 }
+```
+
+### sfx-ids
+
+#### type `SfxId`
+
+Every sound in the bundled library (@fastmotion/sfx), by id.
+
+```ts
+export type SfxId = | "whoosh-fast-hard" | "whoosh-fast-medium" | "whoosh-fast-soft" | "whoosh-medium-hard" | "whoosh-medium-medium" | "whoosh-medium-soft" | "whoosh-slow-hard" | "whoosh-slow-medium" | "whoosh-slow-soft" | "swish-hard" | "swish-medium" | "swish-soft" | "zip-in-hard" | "zip-in-medium" | "zip-in-soft" | "zip-out-hard" | "zip-out-medium" | "zip-out-soft" | "swipe-fast-firm" | "swipe-fast-soft" | "swipe-medium-firm" | "swipe-medium-soft" | "swipe-slow-firm" | "swipe-slow-soft" | "reverse-whoosh-long-soft" | "reverse-whoosh-long-strong" | "reverse-whoosh-medium-soft" | "reverse-whoosh-medium-strong" | "reverse-whoosh-short-soft" | "reverse-whoosh-short-strong" | "faller-1s-soft" | "faller-1s-strong" | "faller-2s-soft" | "faller-2s-strong" | "faller-4s-soft" | "faller-4s-strong" | "riser-1s-soft" | "riser-1s-strong" | "riser-2s-soft" | "riser-2s-strong" | "riser-4s-soft" | "riser-4s-strong" | "move-bounce" | "move-spin" | "move-spring" | "move-zoom-in" | "move-zoom-out" | "impact-deep-firm" | "impact-deep-hard" | "impact-deep-soft" | "impact-heavy-firm" | "impact-heavy-hard" | "impact-heavy-soft" | "impact-light-firm" | "impact-light-hard" | "impact-light-soft" | "impact-medium-firm" | "impact-medium-hard" | "impact-medium-soft" | "cinematic-drum-big" | "cinematic-drum-massive" | "cinematic-metal-big" | "cinematic-metal-massive" | "cinematic-slam-big" | "cinematic-slam-massive" | "cinematic-thunder-big" | "cinematic-thunder-massive" | "bass-808-long" | "bass-808-medium" | "bass-808-short" | "bass-rumble-long" | "bass-rumble-medium" | "bass-rumble-short" | "bass-sub-drop-long" | "bass-sub-drop-medium" | "bass-sub-drop-short" | "boom-drop-medium" | "boom-drop-soft" | "boom-drop-strong" | "boom-hit-medium" | "boom-hit-soft" | "boom-hit-strong" | "pop-large-bubble" | "pop-large-in" | "pop-large-out" | "pop-medium-bubble" | "pop-medium-in" | "pop-medium-out" | "pop-small-bubble" | "pop-small-in" | "pop-small-out" | "appear-burst" | "appear-dissolve" | "appear-flip-quick" | "appear-flip-slow" | "appear-materialise" | "appear-poof" | "transform-deflate" | "transform-empty" | "transform-fill" | "transform-grow" | "transform-inflate" | "transform-morph" | "transform-shrink" | "transform-stretch" | "click-button-firm" | "click-button-medium" | "click-button-soft" | "click-clap-firm" | "click-clap-medium" | "click-clap-soft" | "click-clip-firm" | "click-clip-medium" | "click-clip-soft" | "click-hover-firm" | "click-hover-medium" | "click-hover-soft" | "click-latch-firm" | "click-latch-medium" | "click-latch-soft" | "click-mouse-firm" | "click-mouse-medium" | "click-mouse-soft" | "click-rocker-firm" | "click-rocker-medium" | "click-rocker-soft" | "click-snap-firm" | "click-snap-medium" | "click-snap-soft" | "click-tap-firm" | "click-tap-medium" | "click-tap-soft" | "click-toggle-firm" | "click-toggle-medium" | "click-toggle-off-firm" | "click-toggle-off-medium" | "click-toggle-off-soft" | "click-toggle-on-firm" | "click-toggle-on-medium" | "click-toggle-on-soft" | "click-toggle-soft" | "keyboard-letter-firm" | "keyboard-letter-medium" | "keyboard-letter-soft" | "keyboard-return-firm" | "keyboard-return-medium" | "keyboard-return-soft" | "keyboard-space-firm" | "keyboard-space-medium" | "keyboard-space-soft" | "keyboard-typing-quick-long" | "keyboard-typing-quick-medium" | "keyboard-typing-quick-short" | "keyboard-typing-steady-long" | "keyboard-typing-steady-medium" | "keyboard-typing-steady-short" | "writing-chalk-draw" | "writing-chalk-tick" | "writing-chalk-write" | "writing-eraser" | "writing-highlighter" | "writing-marker-draw" | "writing-marker-tick" | "writing-marker-write" | "writing-pen-draw" | "writing-pen-tick" | "writing-pen-write" | "writing-pencil-draw" | "writing-pencil-tick" | "writing-pencil-write" | "writing-scribble" | "writing-wipe" | "phone-keypad" | "phone-ring-classic" | "phone-ring-modern" | "phone-vibrate-hand" | "phone-vibrate-table" | "mechanical-latch-heavy" | "mechanical-latch-light" | "mechanical-lock-heavy" | "mechanical-lock-light" | "mechanical-ratchet-heavy" | "mechanical-ratchet-light" | "mechanical-shutter-heavy" | "mechanical-shutter-light" | "mechanical-slider-heavy" | "mechanical-slider-light" | "mechanical-switch-heavy" | "mechanical-switch-light" | "foley-card-slide" | "foley-card-touch" | "foley-fabric-slide" | "foley-fabric-touch" | "foley-glass-slide" | "foley-glass-touch" | "foley-paper-slide" | "foley-paper-touch" | "foley-plastic-slide" | "foley-plastic-touch" | "foley-wood-slide" | "foley-wood-touch" | "props-book-close" | "props-box-open" | "props-doorbell" | "props-drip" | "props-page-turn" | "props-scissors" | "props-shop-bell" | "props-splash" | "props-tape" | "props-zip" | "notification-alert-clear" | "notification-alert-soft" | "notification-attention-clear" | "notification-attention-soft" | "notification-error-clear" | "notification-error-soft" | "notification-failure-deflate" | "notification-failure-fall" | "notification-failure-knock" | "notification-failure-low" | "notification-failure-minor" | "notification-failure-pluck" | "notification-failure-thud" | "notification-failure-wobble" | "notification-message-in-clear" | "notification-message-in-soft" | "notification-message-out-clear" | "notification-message-out-soft" | "notification-success-bubble" | "notification-success-chime" | "notification-success-clear" | "notification-success-ding-ding" | "notification-success-fanfare" | "notification-success-flourish" | "notification-success-pluck" | "notification-success-soft" | "notification-success-sparkle" | "notification-success-warm" | "tone-ding-high" | "tone-ding-low" | "tone-ding-mid" | "tone-step-1" | "tone-step-2" | "tone-step-3" | "tone-step-4" | "tone-step-5" | "shimmer-long-bright" | "shimmer-long-soft" | "shimmer-long-sparkle" | "shimmer-medium-bright" | "shimmer-medium-soft" | "shimmer-medium-sparkle" | "shimmer-short-bright" | "shimmer-short-soft" | "shimmer-short-sparkle" | "sting-airy-long" | "sting-airy-short" | "sting-bold-long" | "sting-bold-short" | "sting-bright-long" | "sting-bright-short" | "sting-minimal-long" | "sting-minimal-short" | "sting-playful-long" | "sting-playful-short" | "sting-tech-long" | "sting-tech-short" | "sting-warm-long" | "sting-warm-short" | "celebration-applause-big" | "celebration-applause-small" | "celebration-confetti" | "celebration-fireworks" | "celebration-popper" | "time-alarm" | "time-clock" | "time-clock-fast" | "time-countdown" | "time-stopwatch" | "time-timer" | "money-card-tap" | "money-coin-drop" | "money-coin-spin" | "money-coin-stack" | "money-coins-pour" | "money-notes" | "money-register" | "digital-blip-clear" | "digital-blip-subtle" | "digital-breach" | "digital-corrupt" | "digital-decrypt" | "digital-denied" | "digital-glitch-clear" | "digital-glitch-subtle" | "digital-hacker" | "digital-interference" | "digital-power-down" | "digital-power-up" | "digital-process-clear" | "digital-process-subtle" | "digital-radio" | "digital-scan-clear" | "digital-scan-subtle" | "digital-scramble" | "digital-signal-drop" | "digital-static" | "data-bar-grow" | "data-chart-reveal" | "data-countup-long" | "data-countup-medium" | "data-countup-short" | "data-decrease-long" | "data-decrease-medium" | "data-decrease-short" | "data-number-land" | "data-progress-long" | "data-progress-short" | "data-tick";
 ```
 
 ## Motion kit
@@ -709,7 +751,7 @@ Headline that arrives word by word ("One → Endless → Endless creativity.").
 
 #### `<Typewriter>`
 
-Types text with a human rhythm and a caret; plays key sounds. Use for prompts, search boxes, chat input. Lasts about text.length / cps seconds.
+Types text with a human rhythm and a caret; plays a key click per character. Use for prompts, search boxes, chat input. Lasts about text.length / cps seconds.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
@@ -719,7 +761,7 @@ Types text with a human rhythm and a caret; plays key sounds. Use for prompts, s
 | `caret?` | `boolean` | `true` |  |
 | `caretColor?` | `string` |  |  |
 | `seed?` | `string` | `"type"` |  |
-| `sfx?` | `boolean` | `true` | Key sounds while typing. Default true. |
+| `sfx?` | `boolean` | `true` | A soft key click per typed character. Default true. |
 | `size?` | `number` |  | Font size as a fraction of the format's short side (0.085 ≈ 92px at 1080). |
 | `weight?` | `number` |  |  |
 | `color?` | `string` |  |  |

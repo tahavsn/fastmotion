@@ -5,7 +5,7 @@
 import path from "node:path";
 import { writeFile, rename } from "node:fs/promises";
 import type { AudioSettings, Cue } from "@fastmotion/core";
-import { decode, mix, writeWav, type Pcm } from "@fastmotion/audio";
+import { decode, loadLibrary, mix, writeWav, type Pcm, type Sound } from "@fastmotion/audio";
 import { spawn } from "node:child_process";
 import { runFfmpeg } from "./ffmpeg.js";
 
@@ -44,7 +44,9 @@ export async function buildSoundtrack({ audio, cues, fps, range, total, serverUr
   const [start, end] = range;
   const sfxOn = audio?.sfx !== false;
   const sfx = typeof audio?.sfx === "object" ? audio.sfx : {};
-  const inRange = sfxOn ? cues.filter((c) => c.frame >= start && c.frame < end).map((c) => ({ ...c, frame: c.frame - start })) : [];
+  const voiceNames = new Set(Object.keys(audio?.voice?.sounds ?? {}));
+  // Muting SFX keeps the voice.
+  const inRange = cues.filter((c) => c.frame >= start && c.frame < end && (sfxOn || voiceNames.has(c.name))).map((c) => ({ ...c, frame: c.frame - start }));
   if (!audio?.src && inRange.length === 0) return null;
 
   const duration = (end - start) / fps;
@@ -54,10 +56,15 @@ export async function buildSoundtrack({ audio, cues, fps, range, total, serverUr
     music = await decode(file, { start: (audio.offset ?? 0) + start / fps, duration });
   }
 
-  const sounds: Record<string, Pcm> = {};
+  const sounds: Record<string, Sound> = {};
   for (const [name, src] of Object.entries(sfx.sounds ?? {})) {
     sounds[name] = await decode(await fetchAsset(src, serverUrl, tmp, `sfx-${name}`));
   }
+  const voices: Record<string, Sound> = {};
+  for (const [name, src] of Object.entries(audio?.voice?.sounds ?? {})) {
+    voices[name] = await decode(await fetchAsset(src, serverUrl, tmp, `voice-${name}`));
+  }
+  const library = await loadLibrary(inRange.filter((c) => !voices[c.name]), fps, sounds);
 
   const { pcm, missing } = mix({
     duration,
@@ -69,6 +76,10 @@ export async function buildSoundtrack({ audio, cues, fps, range, total, serverUr
     cues: inRange,
     sfxVolume: sfx.volume,
     sounds,
+    library,
+    voices,
+    voiceVolume: audio?.voice?.volume,
+    voiceDuck: audio?.voice?.duck,
   });
   const raw = path.join(tmp, "soundtrack-raw.wav");
   await writeWav(raw, pcm);

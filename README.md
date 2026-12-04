@@ -139,7 +139,7 @@ defineComposition({
 
 **Sound effects come with the components.** The cursor clicks, the typewriter plays keystrokes, toasts pop, checks tick, scatter items pop and whoosh on the gather, confetti chimes, and push, whip, zoom and reveal transitions get a swish or whoosh. Every component takes `sfx={false}`; `audio.sfx: false` mutes them all. For your own components, `const cue = useCue(); cue("pop", frame)`.
 
-Built-in sounds (`click`, `key`, `whoosh`, `swish`, `pop`, `tick`, `success`) are synthesized by fastmotion itself. They're deterministic and free of licensing questions, and repeated sounds vary slightly so they don't sound robotic. The mix ducks the music under sound effects, fades it out at the end, and soft-limits the result. `--no-audio` skips the soundtrack.
+fastmotion bundles 320 sound effects from [SFX Kit by Wyzowl](https://github.com/wyzowl/sfx-kit) (CC0: free for any use, no credit needed). Kit components cue them for you (clicks, typing, pops, transitions), and `useCue()` plays any of them by id or short name (`riser`, `boom`, `shimmer`, `sting` …). A cue marks the moment the sound should land; each sound starts early by its sync point, so a riser builds into the reveal. Voice clips (`audio.voice`) get their own bus: the music dips about 12 dB while someone speaks, and `fastmotion envelope` turns a clip into per-frame levels to animate an orb or waveform with it. The mix ducks the music under sound effects, fades it out at the end, and soft-limits the result. `--no-audio` skips the soundtrack.
 
 ## Quality loop: lint, review, analyze
 
@@ -229,11 +229,12 @@ Presets: `fade`, `up`, `down`, `left`, `right`, `pop`, `blur`, `scale`, `rise`.
 | `@fastmotion/core` | Timeline, `Sequence`, `interpolate`, `spring`, `Easing`, formats (`useFormat().pick`), seeded `random`, studio |
 | `@fastmotion/kit` | Motion vocabulary and the custom-component helpers |
 | `@fastmotion/fonts` | Curated OFL fonts plus `loadFont` for your own |
-| `@fastmotion/audio` | Beat tracking, synthesized SFX, deterministic mixer |
+| `@fastmotion/audio` | Beat tracking, sound loading, deterministic mixer |
+| `@fastmotion/sfx` | 320 CC0 sound effects with sync points and levels |
 | `@fastmotion/quality` | `analyze`, `lint` and `review`, plus reference profiles |
 | `@fastmotion/renderer` | Vite + headless Chromium capture via CDP → ffmpeg (BT.709), parallel workers |
 | `fastmotion` | CLI: `dev`, `render`, `still`, `beats`, `demo-track`, `lint`, `review`, `analyze` |
 
 ## License
 
-MIT. Bundled fonts are under the SIL Open Font License.
+MIT. Bundled fonts are under the SIL Open Font License. Bundled sound effects (SFX Kit by Wyzowl) are CC0.

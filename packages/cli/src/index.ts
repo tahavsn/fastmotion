@@ -2,7 +2,7 @@ import path from "node:path";
 import { writeFile, mkdir } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { render, Renderer, startServer, runChecks, installChromium } from "@fastmotion/renderer";
-import { detectBeats, decode, mix, writeWav, demoTrack, encodeWav } from "@fastmotion/audio";
+import { detectBeats, decode, mix, writeWav, demoTrack, encodeWav, metronome, envelope } from "@fastmotion/audio";
 import { analyzeVideo, lintComposition, reviewComposition, targets, type Issue } from "@fastmotion/quality";
 import { runEncode } from "./encode.js";
 import { init, installSkill, listTemplates } from "./init.js";
@@ -17,6 +17,7 @@ Usage:
   fastmotion render <entry> [options]    Render MP4s
   fastmotion still <entry> [options]     Save one frame as PNG
   fastmotion beats <audio> [options]     Detect tempo, beats and downbeats → JSON
+  fastmotion envelope <audio> [--fps 30] Per-frame loudness of a clip → JSON (drive an orb or waveform from a voice)
   fastmotion demo-track <out.m4a>        Write a placeholder beat (--bpm 120, --bars 16)
   fastmotion lint <entry>                Check pacing, text size, safe area, CSS animation, beat sync
   fastmotion review <entry>              Draft render + analysis + contact sheets + lint → report.md
@@ -100,6 +101,7 @@ async function main() {
       fix: { type: "boolean" },
       density: { type: "string" },
       sheets: { type: "string" },
+      fps: { type: "string" },
     },
   });
   if (command === "skill") {
@@ -193,11 +195,20 @@ async function main() {
         const fps = 1000; // millisecond resolution for cue placement
         const cues = res.beats.map((b) => ({ name: res.downbeats.includes(b) ? "tick" : "click", frame: Math.round(b * fps), volume: 1, rate: 1 }));
         const music = await decode(entry);
-        const { pcm } = mix({ duration: music.data.length / 2 / music.sampleRate, fps, music, musicVolume: 0.7, fadeOut: 0, cues, sfxVolume: 1, duck: 0 });
+        const { pcm } = mix({ duration: music.data.length / 2 / music.sampleRate, fps, music, musicVolume: 0.7, fadeOut: 0, cues, sfxVolume: 1, sounds: metronome(), duck: 0 });
         const check = entry.replace(/\.[^.]+$/, "") + ".beats-check.wav";
         await writeWav(check, pcm);
         console.log(`✓ ${path.relative(process.cwd(), check)}  (listen: clicks should sit on the beat; high ticks on bar starts)`);
       }
+      return;
+    }
+
+    case "envelope": {
+      const fps = Number(values.fps ?? 30);
+      const env = envelope(await decode(entry), fps);
+      const out = path.resolve(values.out ?? entry.replace(/\.[^.]+$/, "") + ".envelope.json");
+      await writeFile(out, JSON.stringify(env) + "\n");
+      console.log(`✓ ${path.relative(process.cwd(), out)}  ${env.levels.length} frames at ${fps} fps (${env.duration.toFixed(2)}s)`);
       return;
     }
 

@@ -8,7 +8,8 @@
     "test": "vitest run",
     "fastmotion": "tsx packages/cli/src/index.ts",
     "gen:api": "tsx scripts/gen-api.ts",
-    "bump": "pnpm -r --filter './packages/*' exec npm version --no-git-tag-version"
+    "bump": "pnpm -r --filter './packages/*' exec npm version --no-git-tag-version",
+    "import:sfx": "tsx scripts/import-sfx.ts"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

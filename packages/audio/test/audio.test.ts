@@ -4,7 +4,9 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { beatGrid } from "@fastmotion/core";
-import { detectBeats, demoTrack, writeWav, mix, builtinSfx, builtinNames, fft, SR } from "../src/index.js";
+import { readFileSync } from "node:fs";
+import { aliases, findSound, sounds } from "@fastmotion/sfx";
+import { detectBeats, demoTrack, writeWav, mix, loadLibrary, librarySound, metronome, fft, SR } from "../src/index.js";
 
 let dir: string;
 beforeAll(async () => {
@@ -78,38 +80,83 @@ describe("beatGrid", () => {
     const g = beatGrid(data, 30, 1);
     expect(g.beat(0)).toBe(0); // the beat at 1s is now at frame 0
   });
+  it("counts a beat just before a rounded offset as beat 0", () => {
+    const g = beatGrid({ ...data, beats: [0.497, 0.997, 1.497] }, 30, 0.5);
+    expect(g.beat(0)).toBe(0);
+    expect(g.beat(1)).toBe(15);
+  });
 });
 
+const energy = (data: Float32Array, a: number, b: number) => {
+  let e = 0;
+  for (let i = Math.max(0, Math.floor(a * SR)) * 2; i < Math.floor(b * SR) * 2; i++) e += data[i]! ** 2;
+  return e;
+};
+
 describe("mix", () => {
-  it("places cues at their frame and reports missing sounds", () => {
-    const { pcm, missing, peak } = mix({
-      duration: 2,
-      fps: 30,
-      cues: [
-        { name: "click", frame: 30, volume: 1, rate: 1 },
-        { name: "nope", frame: 10, volume: 1, rate: 1 },
-      ],
-    });
+  it("places cues at their frame and reports missing sounds", async () => {
+    const cues = [
+      { name: "click", frame: 30, volume: 1, rate: 1 },
+      { name: "nope", frame: 10, volume: 1, rate: 1 },
+    ];
+    const { pcm, missing, peak } = mix({ duration: 2, fps: 30, cues, library: await loadLibrary(cues, 30) });
     expect(missing).toEqual(["nope"]);
     expect(peak).toBeLessThanOrEqual(1);
-    const energy = (a: number, b: number) => {
-      let e = 0;
-      for (let i = Math.floor(a * SR) * 2; i < Math.floor(b * SR) * 2; i++) e += pcm.data[i]! ** 2;
-      return e;
-    };
-    expect(energy(0, 0.95)).toBe(0);
-    expect(energy(1, 1.06)).toBeGreaterThan(0.1);
+    expect(energy(pcm.data, 0, 0.95)).toBe(0);
+    expect(energy(pcm.data, 0.98, 1.1)).toBeGreaterThan(0.01);
   });
-  it("is deterministic", () => {
-    const opts = { duration: 1, fps: 30, cues: [{ name: "key", frame: 3, volume: 1, rate: 1 }, { name: "whoosh", frame: 9, volume: 1, rate: 1.1 }] };
+  it("starts library sounds early so their sync point lands on the cue", async () => {
+    const cues = [{ name: "riser", frame: 90, volume: 1, rate: 1 }];
+    const sync = findSound("riser")!.sync.at;
+    expect(sync).toBeGreaterThan(1);
+    const { pcm } = mix({ duration: 4, fps: 30, cues, library: await loadLibrary(cues, 30) });
+    // The riser builds before the cue (3s) and is already sounding a second before it.
+    expect(energy(pcm.data, 3 - sync, 3)).toBeGreaterThan(0);
+    expect(energy(pcm.data, 0, 3 - sync - 0.05)).toBe(0);
+  });
+  it("picks a typing bed that covers the cue's length and cuts it there", async () => {
+    expect(librarySound({ name: "typing", length: 15 }, 30)!.id).toBe("keyboard-typing-steady-short");
+    expect(librarySound({ name: "typing", length: 40 }, 30)!.id).toBe("keyboard-typing-steady-medium");
+    expect(librarySound({ name: "typing-quick", length: 600 }, 30)!.id).toBe("keyboard-typing-quick-long");
+    const cues = [{ name: "typing", frame: 0, volume: 1, rate: 1, length: 15 }];
+    const { pcm } = mix({ duration: 3, fps: 30, cues, library: await loadLibrary(cues, 30) });
+    expect(energy(pcm.data, 0, 0.5)).toBeGreaterThan(0);
+    expect(energy(pcm.data, 0.75, 3)).toBe(0);
+  });
+  it("plays a synthesized key per typed character", () => {
+    const cues = [0, 2, 4].map((frame) => ({ name: "key", frame, volume: 1, rate: 1 }));
+    const { pcm, missing } = mix({ duration: 1, fps: 30, cues });
+    expect(missing).toEqual([]);
+    expect(energy(pcm.data, 0, 0.04)).toBeGreaterThan(0);
+    expect(energy(pcm.data, 0.2, 1)).toBe(0);
+  });
+  it("custom sounds override the library and play from their first sample", async () => {
+    const { pcm, missing } = mix({ duration: 1, fps: 30, cues: [{ name: "click", frame: 15, volume: 1, rate: 1 }], sounds: metronome() });
+    expect(missing).toEqual([]);
+    expect(energy(pcm.data, 0, 0.49)).toBe(0);
+    expect(energy(pcm.data, 0.5, 0.56)).toBeGreaterThan(0);
+  });
+  it("is deterministic", async () => {
+    const cues = [{ name: "pop", frame: 3, volume: 1, rate: 1 }, { name: "whoosh", frame: 9, volume: 1, rate: 1.1 }];
+    const opts = { duration: 1, fps: 30, cues, library: await loadLibrary(cues, 30) };
     expect(Buffer.from(mix(opts).pcm.data.buffer).equals(Buffer.from(mix(opts).pcm.data.buffer))).toBe(true);
   });
-  it("every built-in sound is non-silent and within range", () => {
-    for (const n of builtinNames) {
-      const s = builtinSfx(n);
-      const peak = Math.max(...s.map(Math.abs));
-      expect(peak, n).toBeGreaterThan(0.1);
-      expect(peak, n).toBeLessThanOrEqual(0.6);
-    }
+});
+
+describe("sound library", () => {
+  it("every short name points at a sound", () => {
+    for (const [alias, id] of Object.entries(aliases)) expect(findSound(alias)?.id, alias).toBe(id);
+  });
+  it("the SfxId type in core lists exactly the library's sounds", () => {
+    const src = readFileSync(new URL("../../core/src/sfx-ids.ts", import.meta.url), "utf8");
+    const ids = [...src.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+    expect(ids).toEqual(sounds.map((s) => s.id));
+  });
+  it("the SfxAlias type in core matches the short names", () => {
+    const src = readFileSync(new URL("../../core/src/audio.ts", import.meta.url), "utf8");
+    const block = src.slice(src.indexOf("export type SfxAlias"), src.indexOf("export type SfxName"));
+    const names = [...block.matchAll(/"([^"]+)"/g)].map((m) => m[1]).sort();
+    // `key` is synthesized (per-character typing), so it has no library alias.
+    expect(names).toEqual([...Object.keys(aliases), "key"].sort());
   });
 });

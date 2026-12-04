@@ -1,7 +1,7 @@
 {
   "name": "@fastmotion/audio",
   "version": "0.2.1",
-  "description": "Beat detection, synthesized sound effects and deterministic mixing for fastmotion.",
+  "description": "Beat detection, the sound library loader and deterministic mixing for fastmotion.",
   "keywords": [
     "beat-detection",
     "audio",
@@ -32,7 +32,8 @@
     "prepack": "cp ../../LICENSE LICENSE"
   },
   "dependencies": {
-    "@fastmotion/core": "workspace:*"
+    "@fastmotion/core": "workspace:*",
+    "@fastmotion/sfx": "workspace:*"
   },
   "files": [
     "src",

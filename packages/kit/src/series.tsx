@@ -176,7 +176,8 @@ function SceneWrap({ plan }: { plan: Plan }) {
   if (plan.enter) {
     const t = plan.enter.t;
     const name = t.sfx === undefined ? TRANSITION_SFX[t.kind ?? "blurScale"] : t.sfx;
-    if (name) cue(name, 0, { volume: 0.8 });
+    // Movement sounds peak mid-transition.
+    if (name) cue(name, Math.round(plan.enter.len / 2), { volume: 0.8 });
   }
   let style: CSSProperties = {};
   let wipe: ReactNode = null;

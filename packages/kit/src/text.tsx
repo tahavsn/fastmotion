@@ -222,7 +222,7 @@ export interface TypewriterProps extends TypeStyleProps {
   caret?: boolean;
   caretColor?: string;
   seed?: string;
-  /** Key sounds while typing. Default true. */
+  /** A soft key click per typed character. Default true. */
   sfx?: boolean;
 }
 
@@ -251,7 +251,7 @@ export function useTyped(text: string, { delay = 0, cps = 20, seed = "type" }: {
   return { chars, count, done, typing: t >= 0 && !done, doneAt, t, charFrames };
 }
 
-/** Types text with a human rhythm and a caret; plays key sounds. Use for prompts, search boxes, chat input. Lasts about text.length / cps seconds. */
+/** Types text with a human rhythm and a caret; plays a key click per character. Use for prompts, search boxes, chat input. Lasts about text.length / cps seconds. */
 export function Typewriter({ text, delay = 0, cps = 20, caret = true, caretColor, seed = "type", accentColor, sfx = true, ...type }: TypewriterProps) {
   const frame = useFrame();
   const { fps } = useVideoConfig();

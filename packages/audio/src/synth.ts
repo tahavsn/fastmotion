@@ -1,6 +1,6 @@
 /**
- * Built-in sound effects, synthesized from scratch (no samples, no licensing questions) and
- * deterministic (seeded noise). They're tuned to be subtle: UI sounds sit under the music.
+ * Synthesized audio: the per-character `key` sound, a placeholder beat and metronome clicks.
+ * Every other sound comes from the sound library (@fastmotion/sfx).
  */
 import type { Pcm } from "./pcm.js";
 
@@ -65,6 +65,16 @@ function click(seed = 1, pitch = 1): Float32Array {
   return normalizePeak(out, 0.55);
 }
 
+/** Small bright tick for check marks. */
+function tick(): Float32Array {
+  const out = buffer(0.12);
+  for (let i = 0; i < out.length; i++) {
+    const t = i / SR;
+    out[i] = (Math.sin(2 * Math.PI * 1760 * t) + 0.4 * Math.sin(2 * Math.PI * 3520 * t)) * Math.exp(-t / 0.03) * Math.min(1, t / 0.001);
+  }
+  return normalizePeak(out, 0.3);
+}
+
 /** Keyboard key: like a click but shorter and drier; pitch varies per variant. */
 function key(seed = 1): Float32Array {
   const r = rng(seed * 7919);
@@ -80,89 +90,29 @@ function key(seed = 1): Float32Array {
   return normalizePeak(out, 0.32);
 }
 
-/** Air whoosh: noise through a band-pass sweeping upward, swelling then falling away. */
-function whoosh(seconds = 0.42, from = 250, to = 3200, seed = 3): Float32Array {
-  const out = buffer(seconds);
-  const r = rng(seed);
-  const bp1 = bandpass();
-  const bp2 = bandpass();
-  for (let i = 0; i < out.length; i++) {
-    const p = i / out.length;
-    const f = from * Math.pow(to / from, p);
-    const env = Math.sin(Math.PI * Math.pow(p, 0.7)) ** 2;
-    out[i] = (bp1(r(), f, 0.9) + 0.5 * bp2(r(), f * 1.9, 1.4)) * env;
-  }
-  return normalizePeak(out, 0.4);
+const KEY_VARIANTS = 8;
+const keys = new Map<number, Pcm>();
+
+/**
+ * The `key` cue: a short, dry synthesized keypress, one per typed character. Eight pitch
+ * variants, picked by frame, so a typed line doesn't sound like one click repeated.
+ */
+export function keySound(frame: number): Pcm {
+  const v = frame % KEY_VARIANTS;
+  if (!keys.has(v)) keys.set(v, { sampleRate: SR, channels: 1, data: key(1 + v) });
+  return keys.get(v)!;
 }
 
-/** Bubble pop: a sine dropping in pitch, very short. */
-function pop(seed = 5, pitch = 1): Float32Array {
-  const out = buffer(0.09);
-  const r = rng(seed);
-  let phase = 0;
-  for (let i = 0; i < out.length; i++) {
-    const t = i / SR;
-    const f = (420 + 900 * Math.exp(-t / 0.012)) * pitch;
-    phase += (2 * Math.PI * f) / SR;
-    out[i] = Math.sin(phase) * Math.exp(-t / 0.022) + r() * 0.05 * Math.exp(-t / 0.003);
-  }
-  return normalizePeak(out, 0.45);
-}
-
-/** Small bright tick for check marks. */
-function tick(): Float32Array {
-  const out = buffer(0.12);
-  for (let i = 0; i < out.length; i++) {
-    const t = i / SR;
-    out[i] = (Math.sin(2 * Math.PI * 1760 * t) + 0.4 * Math.sin(2 * Math.PI * 3520 * t)) * Math.exp(-t / 0.03) * Math.min(1, t / 0.001);
-  }
-  return normalizePeak(out, 0.3);
-}
-
-/** Two-note bell chime for success moments (a rising fifth). */
-function success(): Float32Array {
-  const out = buffer(0.9);
-  const note = (f: number, start: number, gain: number) => {
-    for (let i = Math.floor(start * SR); i < out.length; i++) {
-      const t = i / SR - start;
-      const env = Math.min(1, t / 0.003) * Math.exp(-t / 0.28);
-      // Bell partials: inharmonic overtones give it a glassy shimmer.
-      const v = Math.sin(2 * Math.PI * f * t) + 0.35 * Math.sin(2 * Math.PI * f * 2.76 * t) * Math.exp(-t / 0.08) + 0.15 * Math.sin(2 * Math.PI * f * 5.4 * t) * Math.exp(-t / 0.04);
-      out[i] = out[i]! + v * env * gain;
-    }
+/**
+ * Metronome sounds for `fastmotion beats --check`: a soft click on beats and a bright tick on
+ * bar starts. Synthesized so they're clearly a test signal, not part of a video.
+ */
+export function metronome(): { click: Pcm; tick: Pcm } {
+  return {
+    click: { sampleRate: SR, channels: 1, data: click(11) },
+    tick: { sampleRate: SR, channels: 1, data: tick() },
   };
-  note(1318.5, 0, 0.8); // E6
-  note(1975.5, 0.085, 0.7); // B6
-  return normalizePeak(out, 0.35);
 }
-
-export type BuiltinSfx = "click" | "key" | "whoosh" | "swish" | "pop" | "tick" | "success";
-
-/** Number of variants per sound; cues pick one by frame, so repeats don't sound robotic. */
-const VARIANTS: Record<BuiltinSfx, number> = { click: 3, key: 8, whoosh: 2, swish: 2, pop: 4, tick: 1, success: 1 };
-
-export function builtinSfx(name: BuiltinSfx, variant = 0): Float32Array {
-  const v = variant % VARIANTS[name];
-  switch (name) {
-    case "click":
-      return click(11 + v, 1 + v * 0.06);
-    case "key":
-      return key(1 + v);
-    case "whoosh":
-      return whoosh(0.42, 250, 3200, 3 + v);
-    case "swish":
-      return whoosh(0.22, 600, 4500, 9 + v);
-    case "pop":
-      return pop(5 + v, 1 + v * 0.08);
-    case "tick":
-      return tick();
-    case "success":
-      return success();
-  }
-}
-
-export const builtinNames = Object.keys(VARIANTS) as BuiltinSfx[];
-export const variantCount = (name: BuiltinSfx) => VARIANTS[name];
 
 /**
  * A simple synthesized beat (kick, hats, clap, bass) for tests and examples. It's clearly a

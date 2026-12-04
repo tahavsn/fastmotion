@@ -13,6 +13,7 @@
 import { useContext } from "react";
 import { TimelineContext, useVideoConfig, useAbsoluteFrame } from "./context.js";
 import { AudioContext as CompAudioContext } from "./audio-context.js";
+import type { SfxId } from "./sfx-ids.js";
 
 export interface BeatsData {
   /** Estimated tempo. */
@@ -28,7 +29,7 @@ export interface BeatsData {
 export interface SfxSettings {
   /** Master SFX volume (0–1). Default 0.7. */
   volume?: number;
-  /** Override or add sounds: { click: new URL("./click.wav", import.meta.url).href }. */
+  /** Override or add sounds: { click: new URL("./click.wav", import.meta.url).href }. Custom sounds play from their first sample. */
   sounds?: Record<string, string>;
 }
 
@@ -47,12 +48,60 @@ export interface AudioSettings {
    * target for web and social video. `false` leaves the mix as is.
    */
   loudness?: number | false;
-  /** Sound effects. `false` mutes every cue. Default on. */
+  /** Sound effects. `false` mutes every cue (voice clips still play). Default on. */
   sfx?: boolean | SfxSettings;
+  /** Spoken lines: narration, a user talking to the product, an assistant's reply. */
+  voice?: VoiceSettings;
 }
 
-/** Built-in sounds (synthesized by @fastmotion/audio). Any name in `sfx.sounds` also works. */
-export type SfxName = "click" | "key" | "whoosh" | "swish" | "pop" | "tick" | "success" | (string & {});
+export interface VoiceSettings {
+  /**
+   * Voice clips by name: { lena: new URL("./assets/lena.wav", import.meta.url).href }. Play one
+   * with `useCue()("lena", frame)`; it starts on that frame. Level clips to about −18 LUFS.
+   */
+  sounds: Record<string, string>;
+  /** Voice gain (0–1, not affected by the SFX volume). Default 1. */
+  volume?: number;
+  /** How far the music dips while a clip plays (0–1). Default 0.75, about −12 dB. */
+  duck?: number;
+}
+
+/**
+ * Short names for the most used library sounds:
+ *
+ * - `click` mouse click · `tap` touchscreen tap · `toggle` / `tick` switch on, checkbox
+ * - `key` one short, dry keypress (synthesized; `Typewriter` plays one per character)
+ * - `typing` / `typing-quick` a typing bed; give the cue a `length` and it picks and trims one to fit
+ * - `pop` something appearing · `success` a task done · `swipe` finger across glass
+ * - `swish` quick move · `whoosh` scene transition · `reverse` air pulled into a cut
+ * - `riser` build into a reveal · `boom` a title or logo landing · `sub` deep drop after a build
+ * - `shimmer` a highlight lighting up · `sting` logo ending
+ */
+export type SfxAlias =
+  | "click"
+  | "tap"
+  | "key"
+  | "typing"
+  | "typing-quick"
+  | "pop"
+  | "toggle"
+  | "tick"
+  | "success"
+  | "whoosh"
+  | "swish"
+  | "swipe"
+  | "riser"
+  | "reverse"
+  | "boom"
+  | "sub"
+  | "shimmer"
+  | "sting";
+
+/**
+ * A sound to cue: a short name (`SfxAlias`), any of the 320 library ids (`SfxId`, listed in the
+ * skill's references/sounds.md), or a name you added in `audio.sfx.sounds`.
+ */
+export type SfxName = SfxAlias | SfxId | (string & {});
 
 export interface BeatGrid {
   bpm: number;
@@ -75,9 +124,12 @@ export interface BeatGrid {
 /** Build a beat grid in frames. `offset` is the audio offset in seconds (see AudioSettings.offset). */
 export function beatGrid(data: BeatsData, fps: number, offset = 0): BeatGrid {
   const period = 60 / data.bpm;
-  const times = data.beats.map((t) => t - offset).filter((t) => t >= -1e-6);
+  // A beat within half a frame of the offset still counts as beat 0 (offsets are usually
+  // rounded, e.g. 2.5 for a beat detected at 2.497).
+  const slack = 0.5 / fps;
+  const times = data.beats.map((t) => t - offset).filter((t) => t >= -slack);
   if (times.length === 0) times.push(((data.beats[0] ?? 0) - offset) % period);
-  const first = data.downbeats.map((t) => t - offset).find((t) => t >= -1e-6);
+  const first = data.downbeats.map((t) => t - offset).find((t) => t >= -slack);
   // Index of the first downbeat in `times`, so bar(i) lines up with the music's real bars.
   const barStart = first === undefined ? 0 : Math.max(0, times.findIndex((t) => Math.abs(t - first) < period / 2));
   const whole = (i: number): number => {
@@ -90,7 +142,7 @@ export function beatGrid(data: BeatsData, fps: number, offset = 0): BeatGrid {
     const f = Math.floor(i);
     return f === i ? whole(i) : whole(f) + (whole(f + 1) - whole(f)) * (i - f);
   };
-  const toFrame = (s: number) => Math.round(s * fps);
+  const toFrame = (s: number) => Math.round(s * fps) + 0; // + 0 turns -0 into 0
   return {
     bpm: data.bpm,
     beat: (i) => toFrame(at(i)),
@@ -162,8 +214,10 @@ export function useBeat(): BeatState | null {
 
 export interface Cue {
   name: SfxName;
-  /** Absolute frame in the composition. */
+  /** Absolute frame of the moment the sound meets (its sync point lands here). */
   frame: number;
+  /** Cut the sound off (with a short fade) this many frames after `frame`. */
+  length?: number;
   /** 0–1, multiplied with the master SFX volume. */
   volume: number;
   /** Playback rate (pitch); 1 = original. */
@@ -179,20 +233,23 @@ export function collectCues(): Cue[] {
 
 /**
  * Returns a function that schedules a sound effect at a time relative to the current
- * sequence. Cues outside the sequence are dropped (a clipped scene doesn't play its sounds).
+ * sequence. `at` is the *moment* the sound meets: the click, the landing, the peak of a move.
+ * Library sounds start early by their sync point, so a riser cued on the reveal frame builds
+ * up to it. Cues outside the sequence are dropped (a clipped scene doesn't play its sounds).
  *
  *   const cue = useCue();
  *   cue("click", arriveFrame);
- *   cue("key", t, { volume: 0.3, rate: 1.1 });
+ *   cue("riser", revealFrame);
+ *   cue("typing", typeStart, { length: typeEnd - typeStart, volume: 0.6 });
  */
-export function useCue(): (name: SfxName, at: number, opts?: { volume?: number; rate?: number }) => void {
+export function useCue(): (name: SfxName, at: number, opts?: { volume?: number; rate?: number; length?: number }) => void {
   const t = useContext(TimelineContext);
-  return (name, at, { volume = 1, rate = 1 } = {}) => {
+  return (name, at, { volume = 1, rate = 1, length } = {}) => {
     if (!t) return;
     const local = Math.round(at);
     if (local < 0 || local >= t.duration) return;
     const frame = t.offset + local;
     // Same sound on the same frame plays once, however many components ask for it.
-    cues.set(`${name}@${frame}`, { name, frame, volume, rate });
+    cues.set(`${name}@${frame}`, { name, frame, volume, rate, ...(length !== undefined && { length: Math.max(1, Math.round(length)) }) });
   };
 }

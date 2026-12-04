@@ -94,7 +94,8 @@ export function ScatterGather({ children, delay = 0, each = "0.18s", positions, 
   const cue = useCue();
   if (sfx) {
     items.forEach((_, i) => cue("pop", d + i * step, { volume: 0.5, rate: 0.9 + 0.25 * random(`${seed}:${i}:pitch`) }));
-    if (gatherAt !== undefined) cue("whoosh", g);
+    // A whoosh peaks mid-move.
+    if (gatherAt !== undefined) cue("whoosh", g + Math.round(gd / 2));
   }
 
   // Measure untransformed item sizes (offsetWidth ignores transforms) every commit.
