@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/tahavsn/fastmotion/main/.github/assets/fastmotion-readme-banner.gif" alt="fastmotion" width="100%">
+  <img src="https://raw.githubusercontent.com/tahavsn/fastmotion/main/.github/assets/fastmotion-speed-trails.gif" alt="fastmotion" width="100%">
 </p>
 
 Fast, smooth product motion videos for demos and launches, written by your coding agent.
