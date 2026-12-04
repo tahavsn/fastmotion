@@ -37,11 +37,14 @@ export async function installSkill(target: string): Promise<void> {
   const dest = path.join(target, ".claude", "skills", "fastmotion");
   await mkdir(path.dirname(dest), { recursive: true });
   await cp(skillDir, dest, { recursive: true, force: true });
-  // AGENTS.md is the entry point for Codex and other agents; CLAUDE.md for Claude Code.
+  // AGENTS.md is the entry point for Codex, Cursor, Copilot, OpenCode and most other agents.
   await cp(path.join(skillDir, "AGENTS.md"), path.join(target, "AGENTS.md"), { force: true });
-  const claude = path.join(target, "CLAUDE.md");
-  if (!existsSync(claude)) {
-    await writeFile(claude, "# Video project\n\nThis is a fastmotion video project. Use the `fastmotion` skill (`.claude/skills/fastmotion/SKILL.md`) for any work on the video, and follow its workflow.\n");
+  // CLAUDE.md for Claude Code, GEMINI.md for Gemini CLI: both point at the same playbook.
+  for (const file of ["CLAUDE.md", "GEMINI.md"]) {
+    const dest = path.join(target, file);
+    if (!existsSync(dest)) {
+      await writeFile(dest, "# Video project\n\nThis is a fastmotion video project. Use the `fastmotion` skill (`.claude/skills/fastmotion/SKILL.md`, and `AGENTS.md`) for any work on the video, and follow its workflow.\n");
+    }
   }
 }
 

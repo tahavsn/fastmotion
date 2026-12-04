@@ -13,6 +13,7 @@ The full playbook lives in `.claude/skills/fastmotion/`. Read `SKILL.md` there f
 | `.claude/skills/fastmotion/references/api.md` | Every component and prop. Look things up, don't guess |
 | `.claude/skills/fastmotion/references/ui-rebuild.md` | Rebuilding the product's UI |
 | `.claude/skills/fastmotion/references/audio.md` | Music, beats, sound effects |
+| `.claude/skills/fastmotion/references/sounds.md` | The 320 bundled sounds and their ids |
 | `.claude/skills/fastmotion/references/review.md` | Lint rule → fix, visual problem → fix |
 | `.claude/skills/fastmotion/references/troubleshooting.md` | Errors |
 

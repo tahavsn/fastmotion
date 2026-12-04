@@ -2,6 +2,7 @@ import path from "node:path";
 import { writeFile, mkdir } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { scanRepo, scanToMarkdown } from "./scan.js";
+import { runCreate } from "./create.js";
 import { applySource, linkSource, syncSource, SOURCE_FILE } from "./source.js";
 import { render, Renderer, startServer, runChecks, installChromium } from "@fastmotion/renderer";
 import { detectBeats, decode, mix, writeWav, demoTrack, encodeWav, metronome, envelope } from "@fastmotion/audio";
@@ -11,25 +12,35 @@ import { init, installSkill, listTemplates } from "./init.js";
 
 const HELP = `fastmotion — fast, smooth product motion videos
 
-Usage:
+Start
+  fastmotion                             Guided setup (in a terminal): asks a few questions, creates the
+                                         project, installs it and starts your coding agent
   fastmotion init <dir> [--template launch] Create a video project (template, music, agent skill)
   fastmotion init <dir> --from <repo>    …pre-filled from a product's repo: brief, theme, logo, source.md
+  fastmotion skill [dir]                 Install or refresh the agent skill in a project
+  fastmotion doctor [--fix]              Check Node, ffmpeg and Chromium (--fix installs Chromium)
+
+Your product
   fastmotion scan <repo>                 List a repo's identity, colors, fonts, logos, screens → Markdown
   fastmotion link <repo>                 Link this video project to a product repo (for sync)
   fastmotion sync [--accept]             What changed in the linked product since the video → source-changes.md
-  fastmotion skill [dir]                 Install or refresh the agent skill in a project
-  fastmotion doctor [--fix]              Check Node, ffmpeg and Chromium (--fix installs Chromium)
+
+Preview and check
   fastmotion dev <entry>                 Preview a composition in the browser
-  fastmotion render <entry> [options]    Render MP4s
+  fastmotion scenes <entry>              List scenes with their frame ranges
+  fastmotion strip <entry> --scene <n>   Contact sheet of one scene, in seconds (no video render)
   fastmotion still <entry> [options]     Save one frame as PNG
-  fastmotion beats <audio> [options]     Detect tempo, beats and downbeats → JSON
-  fastmotion envelope <audio> [--fps 30] Per-frame loudness of a clip → JSON (drive an orb or waveform from a voice)
-  fastmotion demo-track <out.m4a>        Write a placeholder beat (--bpm 120, --bars 16)
   fastmotion lint <entry>                Check pacing, text size, safe area, CSS animation, beat sync
   fastmotion review <entry>              Draft render + analysis + contact sheets + lint → report.md
   fastmotion analyze <video.mp4>         Measure pacing of any video (holds, cuts) + contact sheets
-  fastmotion scenes <entry>              List scenes with their frame ranges
-  fastmotion strip <entry> --scene <n>   Contact sheet of one scene, in seconds (no video render)
+
+Render
+  fastmotion render <entry> [options]    Render MP4s (4K masters, every format, music + sound)
+
+Audio
+  fastmotion beats <audio> [options]     Detect tempo, beats and downbeats → JSON
+  fastmotion envelope <audio> [--fps 30] Per-frame loudness of a clip → JSON (drive an orb or waveform from a voice)
+  fastmotion demo-track <out.m4a>        Write a placeholder beat (--bpm 120, --bars 16)
 
 Render options:
   -f, --format <name>    Format to render (repeatable). Default: all
@@ -86,9 +97,23 @@ function bar(done: number, total: number, width = 24) {
 }
 
 async function main() {
-  const [command, ...rest] = process.argv.slice(2);
+  const argv = process.argv.slice(2);
+  const [command, ...rest] = argv;
+  // A person in a terminal with no command gets the guided setup; agents and scripts get help.
+  const interactive = process.stdin.isTTY && process.stdout.isTTY;
+  if ((!command || command.startsWith("--")) && interactive && !argv.includes("--help") && !argv.includes("-h")) {
+    const { values } = parseArgs({ args: argv, options: { local: { type: "string" } }, allowPositionals: false });
+    await runCreate({ local: values.local });
+    return;
+  }
   if (!command || command === "help" || command === "--help" || command === "-h") {
     console.log(HELP);
+    return;
+  }
+  if (command === "create") {
+    if (!interactive) fail('create asks questions, so it needs a terminal. Agents and scripts: use "fastmotion init <dir> [--from <repo>]".');
+    const { values, positionals } = parseArgs({ args: rest, options: { local: { type: "string" } }, allowPositionals: true });
+    await runCreate({ dir: positionals[0], local: values.local });
     return;
   }
 

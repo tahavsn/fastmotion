@@ -35,13 +35,14 @@
     "prepack": "cp ../../README.md README.md && cp ../../LICENSE LICENSE"
   },
   "dependencies": {
-    "@fastmotion/renderer": "workspace:*",
-    "tsx": "^4.20.0",
+    "@clack/prompts": "^0.11",
     "@fastmotion/audio": "workspace:*",
-    "@fastmotion/quality": "workspace:*",
     "@fastmotion/core": "workspace:*",
+    "@fastmotion/fonts": "workspace:*",
     "@fastmotion/kit": "workspace:*",
-    "@fastmotion/fonts": "workspace:*"
+    "@fastmotion/quality": "workspace:*",
+    "@fastmotion/renderer": "workspace:*",
+    "tsx": "^4.20.0"
   },
   "exports": {
     ".": "./src/browser.ts",

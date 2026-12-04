@@ -97,6 +97,8 @@ async function walk(root: string): Promise<string[]> {
     } catch {
       continue;
     }
+    // A fastmotion video project inside the product's repo isn't part of the product.
+    if (rel && entries.some((e) => e.name === ".fastmotion" && e.isDirectory())) continue;
     for (const e of entries) {
       const p = rel ? `${rel}/${e.name}` : e.name;
       if (e.isDirectory()) {

@@ -11,11 +11,22 @@ Use the Claude or ChatGPT subscription you already have: Claude Code or Codex wr
 ## Make a video with your agent
 
 ```bash
-npx fastmotion init my-launch        # template + placeholder music + the agent skill
+npx fastmotion
+```
+
+A short guided setup asks for the project folder, your product's repo (if you have one), the kind of video, the style and the formats. It creates the project, installs it, and starts your coding agent with a first prompt. Your answers are already in `brief.md`, so the agent picks up from there.
+
+**Works with any coding agent.** Projects include `AGENTS.md` (read by Codex, Cursor, GitHub Copilot, OpenCode and most others), `CLAUDE.md` for Claude Code and `GEMINI.md` for Gemini CLI, all pointing at the same playbook. The setup starts Claude Code, Codex, Gemini CLI or the Cursor CLI for you; for an agent in your editor, it gives you the prompt to paste. No API key: your existing subscription does the work.
+
+Prefer flags (or you're an agent)? The same thing, without questions:
+
+```bash
+npx fastmotion init my-launch                     # template + placeholder music + the agent skill
+npx fastmotion init my-launch --from ../my-app    # …pre-filled from your product's repo
 cd my-launch && npm install
 ```
 
-Open the folder in **Claude Code** or **Codex**, and describe the video:
+Then open the folder in your agent and describe the video:
 
 > Make a 25-second launch video for our app. Here's the repo / site / screenshots: …
 
@@ -72,6 +83,17 @@ You watch along in the studio (`npx fastmotion dev composition.tsx`).
 No API keys: rendering, beat detection, sound effects and review all run locally. Check your machine with `npx fastmotion doctor`.
 
 Templates: `launch` (default, a complete 24s beat-synced launch) and `blank`. To refresh the skill in an existing project, run `npx fastmotion skill`.
+
+### Without an agent
+
+You can make a video by hand too: it's a React project.
+
+1. `npx fastmotion` and pick "No agent", or `npx fastmotion init my-launch && cd my-launch && npm install`.
+2. `npx fastmotion dev composition.tsx` opens the studio: live preview, scrubbing, both formats, music in sync.
+3. Put your brand in `theme.ts` (colors, fonts) and your logo in `ui/Logo.tsx`.
+4. Change the scenes in `scenes/`. The template is a complete, working launch video; each scene is one file. Copy recipes from `.claude/skills/fastmotion/references/patterns.md` and look up components in `references/api.md`.
+5. Re-time it in `composition.tsx` (scenes are placed on the music's beats), swap the music with `npx fastmotion beats`.
+6. `npx fastmotion review composition.tsx` checks pacing and text sizes and makes contact sheets; `npx fastmotion render composition.tsx` writes the final 4K MP4s.
 
 ## Quick start (this repo)
 
