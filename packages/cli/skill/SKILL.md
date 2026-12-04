@@ -28,6 +28,7 @@ Do the steps in order. Each has a **gate**: don't start the next step until the 
 ### Step 0: Set up
 
 - **No fastmotion project yet** (no `composition.tsx`): run `npx fastmotion init <folder>`, then install dependencies (`npm install`, or the package manager they use). The `launch` template is a complete, beat-synced 24s example. Read it before writing your own scenes, because it's the best reference for how things fit together.
+- **The product's code is available** (a repo path, or you're inside the product's repo): create the project from it with `npx fastmotion init <folder> --from <repo>`. Add `--assets <dir>` for brand folders that live outside the repo (logo exports, store screenshots); repeat it for each. This scans the repo and writes `source.md` (identity, colors, fonts, logos, screenshots, screens, copy files, all with paths), a draft `brief.md` with the facts filled in and TODOs for the rest, the product's colors, fonts and name in `theme.ts`, and the best logo and app icon in `assets/brand/`. Treat all of it as a strong first guess: check the theme against the product's real UI. `npx fastmotion scan <repo>` prints the same report without creating a project.
 - **Existing project:** read `brief.md`, `storyboard.md`, `composition.tsx` and `theme.ts` first.
 - **Prerequisites:** check them once with `npx fastmotion doctor` (Node, ffmpeg, Chromium). `npx fastmotion doctor --fix` installs Chromium. ffmpeg needs the system package manager; see `references/troubleshooting.md`.
 
@@ -45,7 +46,7 @@ Collect what you need in **one** message. Never drip questions one at a time. Of
 - **Music.** A track they own, or the placeholder beat for now.
 - **Call to action.** URL, store badges, platforms.
 
-Write the answers to `brief.md` (the template has the format). If the product's code or site is available, **read it before asking**, and fill in what you can find yourself.
+Write the answers to `brief.md` (the template has the format). If the product's code or site is available, **read it before asking**, and fill in what you can find yourself. After `init --from`, work through every TODO in the draft brief using `source.md`: read the README and landing copy for the promise and audience, the English copy files for real UI wording, and the screens list for the moments to show. Ask the user only about what the code can't tell you.
 
 **Gate:** `brief.md` is complete and the user confirmed it, or told you to proceed.
 
@@ -121,6 +122,15 @@ npx fastmotion render composition.tsx     # final: 4K masters (2× density), eve
 
 Tell the user where the files are and how long the video runs. Give the one-line story. List what you assumed and what they might change, such as swapping the placeholder music (`npx fastmotion beats`) or re-timing a scene in `composition.tsx`. Offer `npx fastmotion dev composition.tsx` for live preview.
 
+## When the product changes
+
+A project created with `init --from` (or linked later with `npx fastmotion link <repo>`) remembers the product's state. To update the video after the product changed:
+
+1. `npx fastmotion sync` rescans the repo and writes `source-changes.md`: changed colors and fonts, new or replaced logos and screenshots, new or removed screens, and the commits and UI files changed since the video was made.
+2. Read it, and read the diffs of the UI files that matter to scenes the video shows (`git -C <repo> diff <from> <to> -- <file>`).
+3. Update `theme.ts`, the rebuilt UI in `ui/`, copy in `scenes/`, and `brief.md`. Add a scene only if a new feature belongs in the story.
+4. Run the review loop (Step 6), then `npx fastmotion sync --accept` to record the new baseline.
+
 ## Hard technical rules
 
 The renderer seeks frame by frame across parallel browser pages, so these rules are absolute:
@@ -141,7 +151,8 @@ theme.ts            brand tokens + fonts
 composition.tsx     the timeline: <Series> of beat-placed scenes + audio
 scenes/*.tsx        one scene per file, one idea per scene
 ui/*.tsx            rebuilt product UI, wrapped in <Anchor> where targeted
-assets/             music + beats JSON, logo, screenshots
+assets/             music + beats JSON, logo, screenshots (assets/brand/ from init --from)
+source.md           what the product's repo contains (init --from / link); source-changes.md after sync
 out/                renders, review report, strips (gitignored)
 ```
 
@@ -156,6 +167,9 @@ out/                renders, review report, strips (gitignored)
 | `npx fastmotion lint composition.tsx [--json]` | Pacing, text size, safe area, CSS animation, beat sync |
 | `npx fastmotion review composition.tsx [--json]` | Draft renders + metrics + contact sheets + lint → `out/review/report.md` |
 | `npx fastmotion render composition.tsx [--draft] [-f landscape] [--density 1]` | Final MP4s with audio: 4K by default (crisp on Retina/4K screens); `--density 1` for 1080p; `--draft` for quick half-res checks |
+| `npx fastmotion init <dir> --from <repo> [--assets <dir>]` | New project pre-filled from a product's repo: source.md, draft brief, theme, logo |
+| `npx fastmotion scan <repo> [--assets <dir>]` | Report a repo's identity, colors, fonts, logos, screenshots, screens and copy files |
+| `npx fastmotion sync [--accept]` | What changed in the linked product since the video → source-changes.md |
 | `npx fastmotion beats <audio> [--check]` | Tempo, beats and downbeats → JSON |
 | `npx fastmotion envelope <audio>` | Per-frame loudness of a voice clip → JSON, to drive an orb or waveform |
 | `npx fastmotion analyze <video.mp4> --sheets <dir>` | Measure any video's pacing, e.g. a reference the user likes |

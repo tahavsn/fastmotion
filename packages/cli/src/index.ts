@@ -1,6 +1,8 @@
 import path from "node:path";
 import { writeFile, mkdir } from "node:fs/promises";
 import { parseArgs } from "node:util";
+import { scanRepo, scanToMarkdown } from "./scan.js";
+import { applySource, linkSource, syncSource, SOURCE_FILE } from "./source.js";
 import { render, Renderer, startServer, runChecks, installChromium } from "@fastmotion/renderer";
 import { detectBeats, decode, mix, writeWav, demoTrack, encodeWav, metronome, envelope } from "@fastmotion/audio";
 import { analyzeVideo, lintComposition, reviewComposition, targets, type Issue } from "@fastmotion/quality";
@@ -11,6 +13,10 @@ const HELP = `fastmotion — fast, smooth product motion videos
 
 Usage:
   fastmotion init <dir> [--template launch] Create a video project (template, music, agent skill)
+  fastmotion init <dir> --from <repo>    …pre-filled from a product's repo: brief, theme, logo, source.md
+  fastmotion scan <repo>                 List a repo's identity, colors, fonts, logos, screens → Markdown
+  fastmotion link <repo>                 Link this video project to a product repo (for sync)
+  fastmotion sync [--accept]             What changed in the linked product since the video → source-changes.md
   fastmotion skill [dir]                 Install or refresh the agent skill in a project
   fastmotion doctor [--fix]              Check Node, ffmpeg and Chromium (--fix installs Chromium)
   fastmotion dev <entry>                 Preview a composition in the browser
@@ -46,6 +52,15 @@ Strip options:
       --every <sec>      Seconds between tiles (default 0.25)
   -f, --format <name>    Format (default: first)
   -o, --out <file>       Output PNG (default out/strip-<scene>-<format>.png)
+
+Product options (init --from, scan, link):
+      --from <repo>      The product's repo (init)
+      --assets <dir>     A brand folder outside the repo (logos, store screenshots); repeatable
+      --json             scan: print JSON instead of Markdown
+  -o, --out <file>       scan: write to a file
+
+Sync options:
+      --accept           Record the product's current state as the new baseline (after updating the video)
 
 Beats options:
   -o, --out <file>       Output JSON (default: <audio>.beats.json)
@@ -102,6 +117,9 @@ async function main() {
       density: { type: "string" },
       sheets: { type: "string" },
       fps: { type: "string" },
+      from: { type: "string" },
+      assets: { type: "string", multiple: true },
+      accept: { type: "boolean" },
     },
   });
   if (command === "skill") {
@@ -120,15 +138,47 @@ async function main() {
     process.exitCode = checks.every((c) => c.ok) ? 0 : 1;
     return;
   }
+  if (command === "sync") {
+    const dir = path.resolve(positionals[0] ?? ".");
+    const c = await syncSource(dir, { accept: values.accept });
+    const short = (x?: string) => x?.slice(0, 10) ?? "?";
+    if (values.accept) {
+      console.log(`✓ Baseline updated to ${short(c.to)} (source.md rewritten)`);
+    } else if (!c.count) {
+      console.log(`✓ No product changes since ${short(c.from)}`);
+    } else {
+      console.log(`${c.count} change(s) in the product since ${short(c.from)} → ${short(c.to)}:`);
+      for (const [label, xs] of [["identity", c.identity], ["colors", c.colors], ["fonts", c.fonts], ["assets", c.assets], ["screens", c.screens], ["commits", c.commits], ["UI files", c.files]] as const)
+        if (xs.length) console.log(`  ${label.padEnd(9)} ${xs.length}`);
+      console.log(`→ ${path.relative(process.cwd(), path.join(dir, "source-changes.md")) || "source-changes.md"}. Update the video, then: npx fastmotion sync --accept`);
+    }
+    return;
+  }
   if (command === "templates") {
     console.log((await listTemplates()).join("\n"));
     return;
   }
 
   const entry = positionals[0];
-  if (!entry) fail(`missing ${command === "beats" ? "<audio>" : command === "demo-track" ? "<out file>" : command === "analyze" ? "<video>" : "<entry>"}. Run "fastmotion help".`);
+  if (!entry) fail(`missing ${command === "beats" ? "<audio>" : command === "demo-track" ? "<out file>" : command === "analyze" ? "<video>" : command === "scan" || command === "link" ? "<repo>" : "<entry>"}. Run "fastmotion help".`);
 
   switch (command) {
+    case "scan": {
+      const r = await scanRepo(entry, { assets: values.assets });
+      const text = values.json ? JSON.stringify(r, null, 1) + "\n" : scanToMarkdown(r);
+      if (values.out) {
+        await writeFile(values.out, text);
+        console.log(`✓ ${values.out}  ${r.colors.length} colors · ${r.fonts.length} fonts · ${r.assets.length} images · ${r.screens.length} screens`);
+      } else process.stdout.write(text);
+      return;
+    }
+
+    case "link": {
+      const r = await linkSource(process.cwd(), entry, values.assets);
+      console.log(`✓ Linked to ${r.repo}${r.git ? ` @ ${r.git.commit.slice(0, 10)}` : ""}. Wrote source.md and ${SOURCE_FILE}. Later: npx fastmotion sync`);
+      return;
+    }
+
     case "dev": {
       const s = await startServer(entry, { port: values.port ? Number(values.port) : 3210 });
       console.log(`fastmotion studio → ${s.url}`);
@@ -222,15 +272,23 @@ async function main() {
     }
 
     case "init": {
+      if (values.assets && !values.from) fail("--assets needs --from <repo>");
       const res = await init({ dir: entry, template: values.template, local: values.local, bpm: values.bpm ? Number(values.bpm) : undefined });
       const rel = path.relative(process.cwd(), res.dir) || ".";
-      console.log(`✓ Created ${rel} from the "${res.template}" template\n`);
+      console.log(`✓ Created ${rel} from the "${res.template}" template`);
+      if (values.from) {
+        const scan = await applySource(res.dir, values.from, values.assets);
+        const name = scan.identity.displayName ?? scan.identity.name ?? "?";
+        console.log(`✓ Scanned ${name}: ${scan.colors.length} colors · ${scan.fonts.length} fonts · ${scan.assets.filter((a) => a.kind === "logo").length} logos · ${scan.screens.length} screens`);
+        console.log(`  Wrote brief.md (draft), theme.ts (brand), source.md, assets/brand/. Later: npx fastmotion sync`);
+      }
+      console.log("");
       console.log(`Next:`);
       console.log(`  cd ${rel}`);
       console.log(`  npm install            # or pnpm install / bun install`);
       console.log(`  npx fastmotion dev composition.tsx   # preview the template\n`);
       console.log(`Then open the folder in Claude Code or Codex and describe your video, e.g.:`);
-      console.log(`  "Make a 30-second launch video for <product>. Here's the site/repo/screenshots: …"`);
+      console.log(values.from ? `  "Make a 30-second launch video for this product. The brief draft and source.md are from its repo."` : `  "Make a 30-second launch video for <product>. Here's the site/repo/screenshots: …"`);
       return;
     }
 

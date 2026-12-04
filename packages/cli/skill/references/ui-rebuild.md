@@ -1,5 +1,7 @@
 # Turning a real product into video UI
 
+> With `init --from`, start from `source.md`: it lists the color tokens (with file and line), fonts, logos and screens. Open the files it points to instead of searching the repo.
+
 The reference films don't screen-record their products. They rebuild the moments they show as clean, simplified UI, sized for video, with every element able to move. Do the same. Use screenshots only for screens too complex to rebuild.
 
 ## 1. Find the source of truth

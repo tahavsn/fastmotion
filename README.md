@@ -1,4 +1,6 @@
-# fastmotion
+<p align="center">
+  <img src="https://raw.githubusercontent.com/tahavsn/fastmotion/main/.github/assets/fastmotion-readme-banner.gif" alt="fastmotion" width="100%">
+</p>
 
 Fast, smooth product motion videos for demos and launches, written by your coding agent.
 
@@ -16,6 +18,16 @@ cd my-launch && npm install
 Open the folder in **Claude Code** or **Codex**, and describe the video:
 
 > Make a 25-second launch video for our app. Here's the repo / site / screenshots: …
+
+### Start from your product's repo
+
+Point fastmotion at the product's code, and the project starts with its name, colors, fonts and logo already in place:
+
+```bash
+npx fastmotion init my-launch --from ../my-app            # add --assets <dir> for brand folders outside the repo
+```
+
+It writes `source.md` (what the repo contains, with paths), a draft `brief.md`, the brand in `theme.ts`, and the logo in `assets/brand/`. When the product changes later, `npx fastmotion sync` reports what's different (colors, fonts, logos, screens, the commits since), so the agent updates the video instead of starting over. `npx fastmotion scan <repo>` prints the report on its own.
 
 The agent follows the fastmotion skill (`.claude/skills/fastmotion/`, plus `AGENTS.md` for Codex and other agents):
 1. brief;
