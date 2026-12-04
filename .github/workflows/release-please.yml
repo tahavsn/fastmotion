@@ -1,7 +1,7 @@
 # Release Please keeps a release PR open on main: it bumps every package's version and
 # updates CHANGELOG.md from the commits since the last release (Conventional Commits:
 # feat:, fix:, docs:, …). Merging that PR tags the release, creates the GitHub release
-# and publishes every package to npm.
+# and publishes every package to npm (trusted publishing, no token).
 name: release-please
 
 on:
@@ -29,6 +29,12 @@ jobs:
     needs: release-please
     if: ${{ needs.release-please.outputs.release_created == 'true' }}
     runs-on: ubuntu-latest
+    # npm trusted publishing: npm verifies this workflow through GitHub's OIDC token, so no
+    # npm token is stored anywhere. Each package needs this repo and workflow set as its
+    # trusted publisher on npmjs.com (package → Settings → Trusted Publisher).
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -37,9 +43,15 @@ jobs:
           node-version: 22
           cache: pnpm
           registry-url: https://registry.npmjs.org
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install -g npm@latest
       - run: pnpm install --frozen-lockfile
       - run: pnpm -r typecheck
-      # Needs an npm automation token in the repo secrets as NPM_TOKEN.
-      - run: pnpm -r publish --access public --no-git-checks
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      # pnpm packs (it turns workspace:* into real versions); npm publishes, with provenance.
+      - name: Publish to npm
+        run: |
+          mkdir -p "$RUNNER_TEMP/packs"
+          pnpm -r --filter "./packages/*" exec pnpm pack --pack-destination "$RUNNER_TEMP/packs"
+          for f in "$RUNNER_TEMP"/packs/*.tgz; do
+            npm publish "$f" --access public
+          done
