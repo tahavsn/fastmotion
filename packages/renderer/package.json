@@ -1,6 +1,6 @@
 {
   "name": "@fastmotion/renderer",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Renders fastmotion compositions to MP4 with headless Chromium and ffmpeg.",
   "keywords": [
     "video",

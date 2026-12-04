@@ -1,6 +1,6 @@
 {
   "name": "@fastmotion/kit",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Motion primitives for product videos: text, camera, cursor, AI chat, payoffs, devices, transitions.",
   "keywords": [
     "animation",
