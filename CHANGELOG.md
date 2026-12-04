@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/tahavsn/fastmotion/compare/v0.3.0...v0.3.1) (2026-12-04)
+
+
+### Documentation
+
+* speed-trails README banner ([1d8b3e2](https://github.com/tahavsn/fastmotion/commit/1d8b3e2a70254cfc79dd5d4e970f1c9d15767d70))
+
 ## [0.3.0](https://github.com/tahavsn/fastmotion/compare/v0.2.1...v0.3.0) (2026-12-04)
 
 ### Features

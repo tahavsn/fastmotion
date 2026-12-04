@@ -1,6 +1,6 @@
 {
   "name": "@fastmotion/sfx",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "320 CC0 sound effects with sync points and levels (SFX Kit by Wyzowl), bundled for fastmotion.",
   "keywords": [
     "sfx",
