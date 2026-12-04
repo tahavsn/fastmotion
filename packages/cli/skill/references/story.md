@@ -18,12 +18,28 @@
 - Formats: landscape + vertical | vertical only | …
 - Length: <20–30s launch | 10–15s social>
 - Music: <file in assets/ | placeholder beat>
-- Brand: fonts <…>, colors <…>, logo <path>, tone <calm/bold/playful>
+- Style: <a direction below, or "like <reference video>"> → <what that means here: pace, look, sound>
+- Brand: fonts <…>, colors <…>, logo <path>
 - Source: <repo path / URL / screenshots used>
 - Assumptions: <anything you decided without asking>
 ```
 
 Fill it from the product's code, site and docs **before** asking the user. Ask only for what you couldn't find, in one message, with defaults.
+
+## Style
+
+Every user wants a different video, so ask for the style in the brief, as a direction or as a video they like. Then turn it into concrete numbers and choices and write them in the brief's Style line, so the user can see what they asked for.
+
+| Direction | Pace | Look | Sound |
+|---|---|---|---|
+| **Calm and premium** (Apple) | a change every 1–1.5s; holds up to 1.5s | lots of space, one element at a time, big type, slow camera pushes, soft dissolves | music first, few quiet sounds |
+| **Product walkthrough** (Notion, Linear, Google) | a change every 0.8–1.2s | the UI big and cropped, the cursor drives everything, typed prompts, push-ins on results | UI clicks and typing, music under it |
+| **Fast and punchy** (social, startup ads) | a change every 0.5–0.8s, cuts on every beat | kinetic type, word swaps, bold color fields, whips and zooms | louder music, hits on cuts |
+| **Warm and playful** (consumer apps) | a change every 0.8–1.2s | bright colors, bouncy springs, pops, rounded shapes | pops and soft tones, upbeat music |
+
+**A reference video beats a description.** If the user has a video they like, ask for the file (put it in `references/`, which is gitignored) and measure it: `npx fastmotion analyze references/<file>.mp4 --sheets out/ref`. Read the numbers (cuts per second, longest hold, share of static seconds) and look at every contact sheet. Then write down what to take from it (pace, framing, type, transitions, color, sound) and what not to copy: never its footage, music, characters or brand.
+
+If the user gives no style, default to the direction that fits the product and audience, and say which one you picked in the brief.
 
 ## Structures
 

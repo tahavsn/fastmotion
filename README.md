@@ -19,6 +19,30 @@ Open the folder in **Claude Code** or **Codex**, and describe the video:
 
 > Make a 25-second launch video for our app. Here's the repo / site / screenshots: …
 
+### How you direct it
+
+It doesn't make a video on its own. You direct it the way you'd direct an editor, with checkpoints along the way:
+
+1. **Brief.** The agent reads your code and site first, then asks what it couldn't find, in one message with defaults: who it's for, the one-line promise, the 2–4 moments to show, length, formats, music, and **style**.
+2. **Storyboard.** A beat-by-beat table of every scene: what's on screen, how it moves, the sound. Nothing gets built until you approve it, so this is where you change the story.
+3. **Build and self-review.** It builds the scenes, renders drafts, measures pacing and looks at contact sheets of every scene, and fixes what's off.
+4. **Your notes.** Watch the draft and say what you'd tell an editor: "slower in the middle", "too much going on", "the music doesn't fit", "show the calendar bigger".
+
+**Style** is the part everyone wants differently. Name a direction, or better, show a video you like:
+
+> Make a 30s launch video for our app. Calm and premium, like Apple's product films: lots of space, one idea at a time, music first.
+
+> Make it feel like this one: references/competitor-launch.mp4. Same pace and energy, our brand.
+
+With a reference video, the agent measures it (`fastmotion analyze`: cuts per second, longest holds, how much of it is static), looks at its frames, and writes down what to borrow: pace, framing, type, transitions, sound. It takes the style, never the footage, music or brand. Without one, it picks a direction that fits your product and tells you which.
+
+| Direction | Feels like |
+|---|---|
+| Calm and premium | Apple: space, big type, slow pushes, music first |
+| Product walkthrough | Notion, Linear: the UI big, a cursor driving it, typed prompts |
+| Fast and punchy | Social ads: cuts on every beat, kinetic type, bold color |
+| Warm and playful | Consumer apps: bright colors, bouncy springs, pops |
+
 ### Start from your product's repo
 
 Point fastmotion at the product's code, and the project starts with its name, colors, fonts and logo already in place:

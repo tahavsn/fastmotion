@@ -11,6 +11,7 @@
 - Formats: landscape + vertical
 - Length:
 - Music: assets/track.m4a (synthesized placeholder beat)
+- Style: product walkthrough (the UI big, cursor-driven, typed prompts) → a change every ~1s, push-ins on results, clicks and typing under the music
 - Brand: fonts, colors, logo, tone
 - Source:
 - Assumptions:

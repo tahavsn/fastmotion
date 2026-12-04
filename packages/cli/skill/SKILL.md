@@ -42,6 +42,7 @@ Collect what you need in **one** message. Never drip questions one at a time. Of
 - **The one-line promise.** This becomes the reveal and the end-card line.
 - **2–4 moments to show.** These are concrete actions in the product, not feature names.
 - **Source material.** A repo path, URL, screenshots, brand guide, logo (SVG preferred).
+- **Style.** A direction (calm and premium, product walkthrough, fast and punchy, warm and playful) or, better, a video they like. Measure a reference with `npx fastmotion analyze` and write down what to take from it. See "Style" in `references/story.md`.
 - **Format and length.** Default: 16:9 and 9:16, 20–30s. Social-first: 9:16, 10–15s.
 - **Music.** A track they own, or the placeholder beat for now.
 - **Call to action.** URL, store badges, platforms.

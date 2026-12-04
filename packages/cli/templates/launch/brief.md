@@ -16,6 +16,7 @@
 - Formats: landscape + vertical
 - Length: 24s (48 beats at 120 BPM)
 - Music: assets/track.m4a (synthesized placeholder beat)
+- Style: product walkthrough (the UI big, cursor-driven, typed prompts) → a change every ~1s, push-ins on results, clicks and typing under the music
 - Brand: Geist; ink #0b0d12, paper #f6f6f3, primary #3d6bff; calm and confident
 - Source: invented for the template
 - Assumptions: the numbers are illustrative

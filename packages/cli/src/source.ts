@@ -92,6 +92,7 @@ export async function applySource(target: string, repo: string, assets: string[]
 - Formats: landscape + vertical
 - Length: 24s (48 beats at 120 BPM)
 - Music: assets/track.m4a (synthesized placeholder beat)
+- Style: TODO (ask for a direction or a video they like; see "Style" in references/story.md)
 - Brand (from the code): ${[font ? `${font.family}` : scan.fonts[0]?.family, scan.guess.ink && `ink ${scan.guess.ink}`, scan.guess.paper && `paper ${scan.guess.paper}`, accent && `accent ${accent}`].filter(Boolean).join("; ") || "TODO"}${accentNote}
 - Logo: ${copied.length ? copied.join("; ") : "TODO (none found: ask for an SVG)"}
 - Source: ${scan.repo}${scan.git ? ` @ ${scan.git.commit.slice(0, 10)}` : ""}${assets.length ? `, plus ${assets.join(", ")}` : ""}
