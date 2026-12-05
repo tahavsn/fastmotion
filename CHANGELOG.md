@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/tahavsn/fastmotion/compare/v0.3.1...v0.4.0) (2026-12-05)
+
+
+### Features
+
+* editorial and crafted style: gathering words, logo build, stickers, flash cuts, grain ([dd808bc](https://github.com/tahavsn/fastmotion/commit/dd808bcd97565a573101aa67c2bfdd4cc4d2153d))
+
 ## [0.3.1](https://github.com/tahavsn/fastmotion/compare/v0.3.0...v0.3.1) (2026-12-04)
 
 

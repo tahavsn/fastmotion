@@ -1,6 +1,6 @@
 {
   "name": "@fastmotion/quality",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Pacing analysis, lint and review for fastmotion videos.",
   "keywords": [
     "video",
