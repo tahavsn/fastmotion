@@ -1,6 +1,6 @@
 {
   "name": "@fastmotion/fonts",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Curated open-source fonts (SIL OFL) for fastmotion, loaded so renders never use a fallback font.",
   "keywords": [
     "fonts",
