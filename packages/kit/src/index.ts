@@ -1,5 +1,5 @@
 // Building blocks for custom components
-export { useEnter, useExit, usePress, presetStyle, mergeMotion, Animate, Stagger, type Preset, type EnterOptions, type AnimateProps, type StaggerProps } from "./animate.js";
+export { useEnter, useExit, usePress, presetStyle, mergeMotion, Animate, Stagger, Breathe, type Preset, type EnterOptions, type AnimateProps, type StaggerProps, type BreatheProps } from "./animate.js";
 export { Theme, useTheme, useAccent, createTheme, defaultTheme, lightTheme, type ThemeTokens } from "./theme.js";
 
 // Text
@@ -16,11 +16,12 @@ export { Orb, ChatBubble, Thinking, StatusCycle, StreamText, VoiceWave, type Orb
 export { Checklist, CheckCircle, Spinner, ProgressBar, Toast, Confetti, type ChecklistItem } from "./payoff.js";
 
 // Layout
-export { ScatterGather, scatterLayout, Carousel3D, SplitPanel, Isolate, Center, type ScatterGatherProps, type Carousel3DProps, type SplitPanelProps } from "./layout.js";
+export { ScatterGather, scatterLayout, Carousel3D, SplitPanel, Isolate, Center, FlashCuts, type ScatterGatherProps, type Carousel3DProps, type SplitPanelProps, type FlashCutsProps } from "./layout.js";
 
 // Devices and backgrounds
 export { Phone, Browser, StatusBar, type DeviceProps } from "./devices.js";
-export { MeshGradient, Solid, Spotlight, type MeshGradientProps } from "./backgrounds.js";
+export { MeshGradient, Solid, Spotlight, Grain, type MeshGradientProps, type GrainProps } from "./backgrounds.js";
+export { Sticker, type StickerProps } from "./sticker.js";
 
 // Structure
 export { Series, planSeries, seriesDuration, useSceneBeats, type TransitionKind } from "./series.js";

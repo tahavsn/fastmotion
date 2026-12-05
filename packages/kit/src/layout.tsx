@@ -258,3 +258,36 @@ export function Center({ children, gap = 0.03, style }: { children: ReactNode; g
   const { unit } = useFormat();
   return <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: unit * gap, ...style }}>{children}</div>;
 }
+
+/* ------------------------------------------------------------------ FlashCuts */
+
+export interface FlashCutsProps {
+  /** One full-frame shot per child, shown in order. */
+  children: ReactNode;
+  /** How long each shot stays. 4–5 frames (0.13–0.17s) reads as a rapid-fire montage. */
+  each?: Time;
+  delay?: Time;
+  /** Keep the last shot on screen after the montage. Default true. */
+  hold?: boolean;
+  /** A soft tick on every cut. Default true. */
+  sfx?: boolean;
+}
+
+/**
+ * Rapid-fire montage: hard cuts through many full-frame shots, a few frames each (one mascot
+ * in twelve styles in two seconds). Use it once per video, for range ("one character, twelve
+ * looks", "every kind of team"), right after a line that sets it up. Keep the subject in the
+ * same place in every shot.
+ */
+export function FlashCuts({ children, each = "0.15s", delay = 0, hold = true, sfx = true }: FlashCutsProps) {
+  const frame = useFrame();
+  const { fps } = useVideoConfig();
+  const cue = useCue();
+  const shots = Children.toArray(children);
+  const d = toFrames(delay, fps);
+  const step = Math.max(1, toFrames(each, fps));
+  if (sfx) shots.forEach((_, i) => i > 0 && cue("tick", d + i * step, { volume: 0.45 }));
+  const i = Math.floor((frame - d) / step);
+  if (i < 0 || (!hold && i >= shots.length)) return null;
+  return <div style={{ position: "absolute", inset: 0 }}>{shots[Math.min(i, shots.length - 1)]}</div>;
+}

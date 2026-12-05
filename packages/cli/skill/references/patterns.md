@@ -19,6 +19,11 @@ Contents:
 14. Pulse on the beat (custom component)
 15. Custom component skeleton
 16. Screenshot fallback
+17. Words gather into a line (editorial hook)
+18. Logo build: dot → mark → wordmark
+19. Working state after a click
+20. Flash-cut montage
+21. Sticker collage
 
 ## 1. Chaos → order hook
 
@@ -545,3 +550,251 @@ export function ScreenshotPan() {
 ```
 
 Screenshots blur when you zoom past 1×, because they're pixels. Capture them at 2× (Retina) and keep pushes moderate, or rebuild the part you zoom into.
+
+## 17. Words gather into a line (editorial hook)
+
+Loose words appear scattered over a quiet paper background, gather into one sentence, leave word by word, and the punchline lands. Each word arrives in a warm accent and settles to ink. Small type on a lot of empty space reads as confident and editorial. This is the opposite of a shouted headline.
+
+```tsx
+// Scene length: 4s (8 beats)
+import { Center, Solid, Grain, WordBuild, useSceneBeats } from "fastmotion";
+
+const paper = "#f8f4ee";
+const ink = "#1b1b1b";
+const amber = "#f0a020";
+
+export function GatherHook() {
+  const beat = useSceneBeats();
+  return (
+    <>
+      <Solid color={paper} />
+      <Center>
+        <WordBuild text="Your plan was never the problem" size={0.05} weight={500} color={ink} tracking={-0.01} scatter={0.8} stagger={beat(0.1)} gatherAt={beat(1)} flash={amber} outAt={beat(3.5)} outStagger={beat(0.12)} outPreset="fade" />
+      </Center>
+      <Center>
+        <WordBuild text="The busywork *is.*" size={0.05} weight={500} color={ink} accentColor={amber} tracking={-0.01} delay={beat(4.5)} stagger={beat(0.25)} flash={amber} />
+      </Center>
+      <Grain />
+    </>
+  );
+}
+```
+
+The two lines make a reframe: name what people blame, then the real enemy. Keep both lines under 7 words. `gatherAt` is the beat the sentence snaps together; without it each word flies in as it appears.
+
+## 18. Logo build: dot → mark → wordmark
+
+A dot grows into the mark, the mark's details unfold one by one, then the wordmark drops in letter by letter, each letter landing in a brand color and settling to ink. Once built, the lockup keeps breathing instead of freezing.
+
+```tsx
+// Scene length: 4s (8 beats)
+import { Center, Solid, Grain, Breathe, WordBuild, useEnter, useSceneBeats, useFormat, interpolate, useFrame, Easing } from "fastmotion";
+
+const paper = "#f8f4ee";
+const ink = "#141414";
+const wedges = ["#f7c548", "#f59e6b", "#ee6f6f", "#e86aa6", "#a07be8"];
+
+/** The mark: a dot grows into a disc, then wedges unfold one by one around its right half. */
+function Mark({ at, size }: { at: number; size: number }) {
+  const frame = useFrame();
+  const grow = useEnter({ delay: at, spring: { stiffness: 220, damping: 16 } });
+  const r = 48;
+  return (
+    <svg width={size} height={size} viewBox="-50 -50 100 100" style={{ overflow: "visible", transform: `scale(${0.15 + 0.85 * grow})` }}>
+      <circle r={r} fill={ink} />
+      {wedges.map((c, i) => {
+        // Each wedge sweeps open from the top, clockwise, one after another.
+        const t = interpolate(frame, [at + 10 + i * 3, at + 18 + i * 3], [0, 1], { easing: Easing.out });
+        if (t <= 0) return null;
+        const a0 = -90 + i * 36;
+        const a1 = a0 + 34 * t;
+        const p = (a: number, rr: number) => `${Math.cos((a * Math.PI) / 180) * rr} ${Math.sin((a * Math.PI) / 180) * rr}`;
+        return <path key={c} d={`M ${p(a0, 8)} L ${p(a0, 40)} A 40 40 0 0 1 ${p(a1, 40)} L ${p(a1, 8)} Z`} fill={c} />;
+      })}
+    </svg>
+  );
+}
+
+export function LogoBuild() {
+  const beat = useSceneBeats();
+  const { unit } = useFormat();
+  return (
+    <>
+      <Solid color={paper} />
+      <Center>
+        <Breathe delay={beat(4)}>
+          <div style={{ display: "flex", alignItems: "center", gap: unit * 0.025 }}>
+            <Mark at={beat(0)} size={unit * 0.16} />
+            <WordBuild text="pulp" split="char" size={0.15} weight={800} color={ink} tracking={-0.04} delay={beat(2)} stagger={beat(0.2)} preset="down" flash={wedges[1]} flashFor={beat(1)} />
+          </div>
+        </Breathe>
+      </Center>
+      <Grain />
+    </>
+  );
+}
+```
+
+Rebuild your real mark as SVG parts so each part can arrive on its own (segments, strokes, dots). Play the same build again as the end card: a bookend makes the ending feel designed.
+
+## 19. Working state after a click
+
+After the cursor clicks submit, open the next scene with a circular wipe from the click point. In it, a dark pill grows from a square into a wide status bar with a spinner and a soft colored glow under it.
+
+```tsx
+// Scene length: 3s (6 beats)
+import { Center, Solid, Grain, Spinner, WordBuild, useSceneBeats, useFormat, useFrame, interpolate, spring, useVideoConfig, useTheme } from "fastmotion";
+
+/** A dark status pill that grows from a square into a wide bar, with a soft colored glow under it. */
+function WorkingPill({ at, label }: { at: number; label: string }) {
+  const frame = useFrame();
+  const { fps } = useVideoConfig();
+  const { unit } = useFormat();
+  const t = useTheme();
+  const h = unit * 0.11;
+  const pop = spring({ frame, fps, delay: at, stiffness: 300, damping: 20 });
+  const widen = spring({ frame, fps, delay: at + 6, stiffness: 160, damping: 22 });
+  const w = interpolate(widen, [0, 1], [h * 1.3, unit * 0.6]);
+  return (
+    <div style={{ position: "relative", width: w, height: h, transform: `scale(${0.6 + 0.4 * pop})`, opacity: Math.min(1, pop * 2) }}>
+      <div style={{ position: "absolute", left: "12%", right: "12%", bottom: -h * 0.12, height: h * 0.5, borderRadius: h, background: "linear-gradient(90deg, #f59e6b, #e86aa6, #8f9bff)", filter: `blur(${h * 0.28}px)`, opacity: 0.8 * widen }} />
+      <div style={{ position: "absolute", inset: 0, borderRadius: h * 0.32, background: "#150c0c", display: "flex", alignItems: "center", gap: h * 0.3, padding: `0 ${h * 0.32}px`, overflow: "hidden", boxShadow: "0 18px 40px rgba(0,0,0,0.25)" }}>
+        <Spinner size={0.042} color="#f5b78f" />
+        <div style={{ opacity: widen, whiteSpace: "nowrap" }}>
+          <WordBuild text={label} size={0.042} weight={500} color="#fff" align="left" maxWidth="none" delay={at + 10} stagger={2} style={{ fontFamily: t.fonts.text }} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function WorkingState() {
+  const beat = useSceneBeats();
+  return (
+    <>
+      <Solid color="#f6f2ec" />
+      <Center>
+        <WorkingPill at={beat(0.25)} label="Reading your style…" />
+      </Center>
+      <Center style={{ justifyContent: "flex-end", paddingBottom: "24%" }}>
+        <WordBuild text="Learning what *you* like." size={0.045} weight={500} color="#1b1b1b" accentColor="#e0663a" delay={beat(3)} />
+      </Center>
+      <Grain />
+    </>
+  );
+}
+```
+
+The transition into this scene starts at the button. `origin` is the click point as a fraction of the stage, and a neutral `color` leads the wipe:
+
+```
+<Series.Transition kind="reveal" origin={[0.71, 0.42]} color="#8a8a8a" duration="0.35s" />
+```
+
+## 20. Flash-cut montage
+
+A line sets it up ("Say hello."), then a burst of hard cuts shows one character, product or idea in many styles, about 4–5 frames each. The range is the message: nobody reads the shots one by one, they feel the variety.
+
+```tsx
+// Scene length: 3.5s (7 beats)
+import { Center, Solid, Grain, FlashCuts, WordBuild, Animate, useSceneBeats, useFormat } from "fastmotion";
+import { fonts, loadFont } from "fastmotion/fonts";
+
+const serif = loadFont(fonts.instrumentSerif);
+
+/** The same simple character, restyled per shot. Swap in your mascot, product or logo. */
+function Character({ body, eye = "#141414", size }: { body: string; eye?: string; size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100">
+      <rect x="10" y="14" width="80" height="72" rx="30" fill={body} stroke="#141414" strokeWidth="5" />
+      <ellipse cx="42" cy="44" rx="5" ry="10" fill={eye} />
+      <ellipse cx="60" cy="44" rx="5" ry="10" fill={eye} />
+    </svg>
+  );
+}
+
+// Each shot: a full-frame "material" and the character in it. Keep them bold and different.
+const shots: Array<[bg: string, body: string, eye?: string]> = [
+  ["radial-gradient(circle at 50% 45%, #b3122e, #3d0410)", "#d8263f"],
+  ["linear-gradient(160deg, #ffb347, #e8670c)", "#ffd27a"],
+  ["radial-gradient(circle at 50% 50%, #1f2a1d, #050805)", "#e9c46a"],
+  ["linear-gradient(200deg, #ffe7a3, #f4b33d)", "#fff4d6"],
+  ["radial-gradient(circle at 40% 40%, #2b2bff, #0b0b40)", "#a5b4ff", "#0b0b40"],
+  ["linear-gradient(135deg, #f9d1e6, #e86aa6)", "#ffe3f0"],
+  ["radial-gradient(circle at 50% 60%, #3a2410, #0d0804)", "#ffb703"],
+  ["linear-gradient(180deg, #c8f7dc, #2fbf71)", "#effff5"],
+];
+
+export function StyleMontage() {
+  const beat = useSceneBeats();
+  const { unit } = useFormat();
+  return (
+    <>
+      <Solid color="#f8f4ee" />
+      <Center>
+        <Animate in="rise" outAt={beat(1.25)} out="fade" outDuration="0.12s">
+          <span style={{ fontFamily: serif, fontStyle: "italic", fontSize: unit * 0.11, background: "linear-gradient(90deg, #e86aa6, #f59e6b)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>Say hello.</span>
+        </Animate>
+      </Center>
+      <FlashCuts delay={beat(1.5)} each="0.15s">
+        {shots.map(([bg, body, eye], i) => (
+          <div key={i} style={{ position: "absolute", inset: 0, background: bg, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <Character body={body} eye={eye} size={unit * 0.36} />
+          </div>
+        ))}
+      </FlashCuts>
+      <Center style={{ justifyContent: "flex-end", paddingBottom: "12%" }}>
+        <WordBuild text="One friend. *Every style.*" size={0.045} weight={600} color="#fff" accentColor="#fff" delay={beat(4.6)} />
+      </Center>
+      <Grain opacity={0.05} />
+    </>
+  );
+}
+```
+
+Use a montage once per video, for 1–3 seconds. Every shot needs the subject in the same place and size, so the eye stays locked while the world around it changes. Make the styles bold and different from each other (material, color, light). Shots that are too similar read as flicker.
+
+## 21. Sticker collage
+
+Brand pieces slap onto the frame as die-cut stickers, each with its own tilt. One lands with its blank back up and flips to the print, like peeling it off the sheet. It's a tactile, playful send-off before the end card.
+
+```tsx
+// Scene length: 2.5s (5 beats)
+import { Solid, Grain, Sticker, useSceneBeats, useFormat } from "fastmotion";
+
+export function StickerCollage() {
+  const beat = useSceneBeats();
+  const { unit, pick } = useFormat();
+  const place = (x: number, y: number) => ({ position: "absolute" as const, left: `${x * 100}%`, top: `${y * 100}%`, translate: "-50% -50%" });
+  return (
+    <>
+      <Solid color="#f8f4ee" />
+      <div style={place(pick({ landscape: 0.3, vertical: 0.3 }), pick({ landscape: 0.4, vertical: 0.34 }))}>
+        <Sticker delay={beat(0)} rotate={-6}>
+          <div style={{ width: unit * 0.26, height: unit * 0.26, borderRadius: "50%", background: "conic-gradient(#f59e6b, #e86aa6, #a07be8, #f7c548, #f59e6b)" }} />
+        </Sticker>
+      </div>
+      <div style={place(pick({ landscape: 0.54, vertical: 0.68 }), pick({ landscape: 0.32, vertical: 0.4 }))}>
+        <Sticker delay={beat(0.5)} rotate={10} flip>
+          <div style={{ padding: `${unit * 0.03}px ${unit * 0.05}px`, borderRadius: unit * 0.08, background: "#f7d348", fontFamily: "system-ui", fontWeight: 900, fontSize: unit * 0.1, color: "#e2621b", letterSpacing: "-0.04em" }}>pulp</div>
+        </Sticker>
+      </div>
+      <div style={place(pick({ landscape: 0.4, vertical: 0.36 }), pick({ landscape: 0.66, vertical: 0.5 }))}>
+        <Sticker delay={beat(1)} rotate={-4}>
+          <div style={{ fontFamily: "system-ui", fontWeight: 900, fontSize: unit * 0.15, color: "#e2621b", letterSpacing: "-0.05em", lineHeight: 1 }}>pulp</div>
+        </Sticker>
+      </div>
+      <div style={place(pick({ landscape: 0.72, vertical: 0.62 }), pick({ landscape: 0.6, vertical: 0.64 }))}>
+        <Sticker delay={beat(1.5)} rotate={7} border={0.012}>
+          <div style={{ width: unit * 0.26, height: unit * 0.32, background: "repeating-linear-gradient(45deg, #a07be8 0 12px, #f59e6b 12px 24px)", display: "flex", alignItems: "flex-end", justifyContent: "center", padding: unit * 0.012 }}>
+            <span style={{ background: "#fff", fontFamily: "system-ui", fontWeight: 600, fontSize: unit * 0.03, padding: "2px 8px", color: "#141414" }}>Pour it on.</span>
+          </div>
+        </Sticker>
+      </div>
+      <Grain />
+    </>
+  );
+}
+```
+
+Put 3–5 stickers in a loose cluster that overlaps a little, with alternating tilts (−8…10°). Stagger them every ½ beat. Use real brand assets: the logo, the wordmark, a badge, an illustration.

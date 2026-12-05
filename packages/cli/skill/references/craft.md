@@ -19,6 +19,8 @@ The numbers here come from measuring the reference films and from tuning the kit
 
 **Holds that are allowed.** The end card. A beat or two after a big payoff, if something small still moves (a streaming answer, a cursor). Nothing else.
 
+**The flash montage is the one exception to the tempo.** Once per video you may cut every 4–5 frames for 1–3 seconds (`FlashCuts`) to show range: one character in twelve styles, one product in many settings. Set it up with a line first ("Say hello."), keep the subject in the same place in every shot, and come out of it into something calm.
+
 ## Typography
 
 Sizes are fractions of the short side (`unit`), so they look the same in 16:9 and 9:16.
@@ -35,6 +37,8 @@ Sizes are fractions of the short side (`unit`), so they look the same in 16:9 an
 - **Control line breaks** in 9:16 rather than letting a headline wrap awkwardly: `"Standups,\nwithout the meeting."` forces a break, and a non-breaking space (`\u00A0`) keeps two words together. Use `pick()` to break only in vertical.
 - Two weights per video at most. Use the product's own typeface, or one bundled font (Geist, Inter, Manrope, Plus Jakarta Sans, DM Sans…).
 - Center headlines by default. Left-align only next to UI in a split layout.
+- **Quiet editorial type** is a deliberate alternative to big headlines: one line of 0.04–0.05 unit, weight 500, near-black on a warm paper background with a lot of empty space. It reads as calm and sure of itself. Use it for hooks and statements, never for UI you need people to read, and keep it ≥ 0.035.
+- **One serif italic line** can carry the emotional turn ("Say hello."): `fonts.instrumentSerif` with `fontStyle: "italic"`, larger than the sans lines around it. Once per video.
 
 ## Layout and safe areas
 
@@ -75,6 +79,7 @@ Use 3–4 kinds per video, and make them bigger at bigger story turns.
 | `whip` | energy, a new section | out of a problem into the product |
 | `zoom` | going deeper or into a detail | UI → a number / insight |
 | `reveal` (+ `color`) | a chapter or brand moment | the color wipe from black into the product world |
+| `reveal` from the click (`origin` at the cursor, neutral `color`) | the action opens what comes next | submit → the working state; a tap → the result |
 
 - 0.25–0.4s each. Moving transitions (`whip`, `push`, `zoom`, `reveal`) play a swish or whoosh automatically.
 - Beat-placed scenes start exactly on their beat, and the transition runs from the beat into the scene.
@@ -89,6 +94,14 @@ Use 3–4 kinds per video, and make them bigger at bigger story turns.
 | List rows | `Stagger each="0.05s" in="up"` | snappy |
 | Exits | `blur` or `fade`, 0.25–0.3s, `Easing.in` | |
 | Numbers | `Counter` over 1.5–2 beats, `Easing.out` | |
+| Wordmark / one-word reveal | `WordBuild split="char"` with `preset="down"`, `stagger` ⅕ beat | snappy |
+| Scattered words → one line | `WordBuild scatter={0.8} gatherAt={…}` | snappy |
+| Stickers, badges with character | `Sticker` (slap, tilt, optional `flip`) | its own slap spring |
+| A finished lockup or hero object | `Breathe`, so it stays alive while it rests | slow sine |
+
+**Arrival color.** Things that land in a warm accent and then settle to ink (`WordBuild flash`) feel fresh without coloring the whole line. Use the brand's warmest color, on words or letters, and settle over ~0.4s.
+
+**Build the logo, don't fade it in.** A dot grows into the mark, its parts unfold one at a time, then the wordmark drops in letter by letter (recipe 18). Then **bookend**: play the same build again as the end card, so the film closes the way the brand opened. Once the lockup is built, let it `Breathe` instead of freezing.
 
 Overshoot is seasoning: bouncy for small objects (badges, tags, toasts), never for text blocks or devices.
 
@@ -102,10 +115,12 @@ Overshoot is seasoning: bouncy for small objects (badges, tags, toasts), never f
   - `Spotlight` to focus.
   - Keep them calm: the content moves, the background drifts.
 - **Contrast:** accent words on a busy gradient often get lost. On `MeshGradient`, pass `accentColor="#fff"` or the muted foreground.
+- **Warm paper** is the light alternative to clinical white: an off-white like `#f8f4ee` with `<Grain />` on top (static, opacity 0.05–0.08) feels printed and tactile. Put the grain last in the scene so it covers everything, including the UI.
+- **A color punch:** in a calm, light film, one full-frame burst of saturated color (a painted illustration, a brand mesh behind the product UI) for a beat or two resets attention. Use it once or twice, at turns in the story.
 
 ## Avoid (the AI-video look)
 
-- Purple-to-pink gradients when the brand isn't purple; glowing orbs everywhere; glassmorphism on everything.
+- Purple-to-pink gradients when the brand isn't purple; glowing orbs everywhere; glassmorphism on everything. A gradient that *is* the brand's palette is fine on one element at a time (the mark, one accent line, the background behind the product).
 - Emoji as icons, ✨ sparkles, "New ✨" badges, rocket ships.
 - Text paragraphs; a headline over a full-screen UI screenshot; a UI screenshot at thumbnail size.
 - Everything fading in at the same time; everything bouncing.

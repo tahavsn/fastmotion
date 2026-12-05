@@ -53,6 +53,7 @@ With a reference video, the agent measures it (`fastmotion analyze`: cuts per se
 | Product walkthrough | Notion, Linear: the UI big, a cursor driving it, typed prompts |
 | Fast and punchy | Social ads: cuts on every beat, kinetic type, bold color |
 | Warm and playful | Consumer apps: bright colors, bouncy springs, pops |
+| Editorial and crafted | Design brands: warm paper, quiet type, a logo that builds, a mascot, stickers |
 
 ### Start from your product's repo
 

@@ -15,7 +15,7 @@ import { init, templatesDir } from "./init.js";
 import { applySource } from "./source.js";
 
 export type VideoKind = "launch" | "feature" | "social" | "other";
-export type StyleChoice = "calm" | "walkthrough" | "punchy" | "playful" | "reference" | "agent";
+export type StyleChoice = "calm" | "walkthrough" | "punchy" | "playful" | "editorial" | "reference" | "agent";
 export type FormatName = "landscape" | "vertical" | "portrait" | "square";
 
 export interface SetupAnswers {
@@ -41,6 +41,7 @@ export const STYLES: Record<Exclude<StyleChoice, "reference" | "agent">, { label
   walkthrough: { label: "Product walkthrough", hint: "Notion, Linear: the UI big, a cursor driving it", brief: "product walkthrough (Notion, Linear) → a change every 0.8–1.2s, the UI big and cropped, the cursor drives everything, typed prompts, push-ins on results, clicks and typing under the music" },
   punchy: { label: "Fast and punchy", hint: "social ads: cuts on every beat, bold color", brief: "fast and punchy (social ads) → a change every 0.5–0.8s, cuts on the beat, kinetic type and word swaps, bold color fields, whips and zooms, louder music with hits on cuts" },
   playful: { label: "Warm and playful", hint: "consumer apps: bright, bouncy, pops", brief: "warm and playful (consumer apps) → a change every 0.8–1.2s, bright colors, bouncy springs, pops and rounded shapes, soft tones and upbeat music" },
+  editorial: { label: "Editorial and crafted", hint: "design brands: paper, quiet type, a character", brief: "editorial and crafted (design brands) → a change every 0.6–1s, warm paper with grain, small quiet type, a logo that builds from a dot, a mascot or illustration, one flash montage, stickers, the logo build again at the end; chill-hop with snare hits on the cuts" },
 };
 
 const FORMAT_LABELS: Record<FormatName, string> = { landscape: "16:9 landscape", vertical: "9:16 vertical", portrait: "4:5 portrait", square: "1:1 square" };

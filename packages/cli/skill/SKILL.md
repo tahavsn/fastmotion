@@ -42,7 +42,7 @@ Collect what you need in **one** message. Never drip questions one at a time. Of
 - **The one-line promise.** This becomes the reveal and the end-card line.
 - **2–4 moments to show.** These are concrete actions in the product, not feature names.
 - **Source material.** A repo path, URL, screenshots, brand guide, logo (SVG preferred).
-- **Style.** A direction (calm and premium, product walkthrough, fast and punchy, warm and playful) or, better, a video they like. Measure a reference with `npx fastmotion analyze` and write down what to take from it. See "Style" in `references/story.md`.
+- **Style.** A direction (calm and premium, product walkthrough, fast and punchy, warm and playful, editorial and crafted) or, better, a video they like. Measure a reference with `npx fastmotion analyze` and write down what to take from it. See "Style" in `references/story.md`.
 - **Format and length.** Default: 16:9 and 9:16, 20–30s. Social-first: 9:16, 10–15s.
 - **Music.** A track they own, or the placeholder beat for now.
 - **Call to action.** URL, store badges, platforms.
@@ -184,7 +184,7 @@ Read these when you reach the matching step. Don't load them all up front.
 |---|---|
 | `references/story.md` | Step 1 and 3: brief format, story structures, hooks, copy rules, storyboard format, worked example |
 | `references/craft.md` | Step 3 and 5: rhythm and timing numbers, typography scale, camera language, transitions, color, what to avoid |
-| `references/patterns.md` | Step 5: tested scene recipes (hook, reveal, type-and-click, UI push-in, AI chat, number payoff, word swap, end card, …) |
+| `references/patterns.md` | Step 5: tested scene recipes (hook, reveal, type-and-click, UI push-in, AI chat, number payoff, word swap, end card, gathering words, logo build, flash montage, stickers, …) |
 | `references/api.md` | Step 5: every component, hook and prop (generated from the source) |
 | `references/ui-rebuild.md` | Step 2: turning a real product into video UI |
 | `references/audio.md` | Step 4: music choice, beats, how and where to use sound effects |

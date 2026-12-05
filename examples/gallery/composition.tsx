@@ -1,5 +1,5 @@
 /**
- * Kit gallery: every primitive in one ~27s reel. It's also the visual regression reference
+ * Kit gallery: every primitive in one ~29s reel. It's also the visual regression reference
  * for @fastmotion/kit.
  */
 import { defineComposition, useFormat } from "@fastmotion/core";
@@ -37,6 +37,10 @@ import {
   EndCard,
   Animate,
   Stagger,
+  Grain,
+  Sticker,
+  Breathe,
+  FlashCuts,
   useTheme,
 } from "@fastmotion/kit";
 import { Notification, PillButton } from "./components/Notification.js";
@@ -213,6 +217,34 @@ function NumbersScene() {
   );
 }
 
+function PaperScene() {
+  const { unit } = useFormat();
+  const blob = (c: string) => <div style={{ width: unit * 0.16, height: unit * 0.16, borderRadius: "50%", background: c }} />;
+  return (
+    <>
+      <Solid color="#f8f4ee" />
+      <FlashCuts delay="1.5s" each="0.13s">
+        {["#f59e6b", "#e86aa6", "#a07be8", "#f8f4ee"].map((c) => (
+          <Solid key={c} color={c} />
+        ))}
+      </FlashCuts>
+      <Center gap={0.05}>
+        <WordBuild text="Small type, *big* taste" size={0.05} weight={500} color="#1b1b1b" accentColor="#e0663a" scatter={0.8} gatherAt="0.5s" stagger="0.05s" flash="#f0a020" />
+        <div style={{ display: "flex", gap: unit * 0.05 }}>
+          <Sticker delay="0.9s" rotate={-8}>{blob("#f7c548")}</Sticker>
+          <Sticker delay="1.05s" rotate={6} flip>
+            <div style={{ padding: `${unit * 0.02}px ${unit * 0.04}px`, borderRadius: unit * 0.05, background: "#e2621b", color: "#fff", fontFamily: geist, fontWeight: 800, fontSize: unit * 0.06 }}>pulp</div>
+          </Sticker>
+          <Breathe delay="1.2s" amount={0.03}>
+            <Sticker delay="1.2s" rotate={-3}>{blob("#a07be8")}</Sticker>
+          </Breathe>
+        </div>
+      </Center>
+      <Grain />
+    </>
+  );
+}
+
 function EndScene() {
   const { unit } = useFormat();
   return (
@@ -308,7 +340,11 @@ const timeline = [
       </Center>
     </Theme>
   </Series.Scene>,
-  <Series.Transition key="t9" kind="blurScale" duration="0.35s" />,
+  <Series.Transition key="t9" kind="reveal" duration="0.35s" origin={[0.7, 0.4]} color="#8a8a8a" />,
+  <Series.Scene key="9b" duration="2.4s" name="paper + stickers">
+    <PaperScene />
+  </Series.Scene>,
+  <Series.Transition key="t9b" kind="blurScale" duration="0.35s" />,
   <Series.Scene key="10" duration="2.6s" name="end card">
     {darkBg("e")}
     <EndScene />

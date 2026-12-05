@@ -36,6 +36,7 @@ Every user wants a different video, so ask for the style in the brief, as a dire
 | **Product walkthrough** (Notion, Linear, Google) | a change every 0.8–1.2s | the UI big and cropped, the cursor drives everything, typed prompts, push-ins on results | UI clicks and typing, music under it |
 | **Fast and punchy** (social, startup ads) | a change every 0.5–0.8s, cuts on every beat | kinetic type, word swaps, bold color fields, whips and zooms | louder music, hits on cuts |
 | **Warm and playful** (consumer apps) | a change every 0.8–1.2s | bright colors, bouncy springs, pops, rounded shapes | pops and soft tones, upbeat music |
+| **Editorial and crafted** (design tools, brands with a character) | a change every 0.6–1s, plus one flash montage | warm paper and grain, small quiet type, a logo that builds from a dot, a mascot or illustration, stickers, a bookended end card | chill-hop or soft electronic; snare hits on the cuts, small UI clicks |
 
 **A reference video beats a description.** If the user has a video they like, ask for the file (put it in `references/`, which is gitignored) and measure it: `npx fastmotion analyze references/<file>.mp4 --sheets out/ref`. Read the numbers (cuts per second, longest hold, share of static seconds) and look at every contact sheet. Then write down what to take from it (pace, framing, type, transitions, color, sound) and what not to copy: never its footage, music, characters or brand.
 
@@ -68,6 +69,24 @@ The problem in one line (2–3 beats) → the feature in action, one deep moment
 5. One or two more asks, with faster cuts.
 6. End card.
 
+### Brand character launch (30–40s)
+
+For a product with a strong point of view or a mascot. The story is an attitude, not a feature list, and the product moment is short and concrete.
+
+| Part | Beats (120 BPM) | What happens |
+|---|---|---|
+| Reframe hook | 8–10 | "Your plan was never the problem." → "The busywork is." Small editorial type, words gathering (recipe 17). |
+| Promise + color punch | 2–4 | The promise in one line, then one beat of saturated full-frame color. |
+| Logo build | 4–6 | Dot → mark → wordmark (recipe 18). |
+| Brand composition | 4–6 | Logo on one side, tagline on the other, one hero object moving between them. |
+| Product moment | 8–12 | The cursor types a prompt, picks a chip, clicks submit (recipe 4). |
+| Working state | 3–4 | A circular wipe from the click into the working pill (recipe 19). |
+| Positioning | 4–6 | Who it's for, then the introduction of the character ("Say hello."). |
+| Range | 4–6 | Flash montage of the character in many styles (recipe 20). |
+| Personality | 8–10 | The character in simple 2D: it turns, meets its variants (moods, colors) in a row. |
+| Send-off | 3 | Sticker collage (recipe 21). |
+| End card | 8–12 | The logo build again (bookend), then the lockup breathes. |
+
 ### Social clip (9:16, 8–15s)
 
 Text and motion in the **first second** (no slow fade-in). Then one moment, a punchline, and the logo. Design it vertical-first, with type ≥ 0.05 unit.
@@ -81,6 +100,7 @@ Text and motion in the **first second** (no slow fade-in). Then one moment, a pu
 | Word by word | Single words on the beat: "One. Endless. Endless creativity." | Apple Creator Studio |
 | One word swaps | A fixed sentence, one word cycling | Notion AI |
 | The number | A huge counter, then what it means | |
+| The reframe | Clear people of blame, then name the real enemy: "Your plan was never the problem." → "The busywork is." | |
 | Before → after | The same screen, messy then clean | |
 
 ## Moments: action → result
@@ -99,7 +119,7 @@ Every moment is one sentence of the form *"user does X, and Y visibly happens."*
 - **2–7 words per headline.** End with a full stop for punch ("Just ask."). Use the second person, present tense, and concrete nouns from the product.
 - Use `*accent*` on the one word that carries the scene (`"Sorted *before you look.*"`). Accent at most one phrase per headline.
 - **The UI does the explaining.** Real UI copy (button labels, rows, messages) is more convincing than captions. Use the product's real copy, or realistic sample data with names, amounts and times.
-- **Never** use: "Revolutionize", "Supercharge", "Unlock", "Seamless", "Next-generation", "AI-powered" as a headline, emoji in headlines, or exclamation marks.
+- **Never** use: "Revolutionize", "Supercharge", "Unlock", "Seamless", "Next-generation", "AI-powered" as a headline, or emoji in headlines. No exclamation marks, unless the brand's voice is deliberately playful. Even then, use at most one per line, and never in UI copy.
 - **Numbers** must be true or clearly illustrative. If unsure, ask, or phrase it as an example.
 - **End card:** the promise again (or its twist), then the URL. Don't end on a question.
 

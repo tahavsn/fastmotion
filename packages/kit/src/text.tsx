@@ -78,39 +78,125 @@ function useTypeStyle({ size = 0.085, weight = 700, color, align = "center", fon
 
 /* ------------------------------------------------------------------ WordBuild */
 
-export interface WordBuildProps extends TypeStyleProps {
-  /** Supports *accent*, "\n" for a line break, and \u00A0 to keep two words together. */
-  text: string;
-  delay?: Time;
-  /** Time between words. */
-  stagger?: Time;
-  preset?: Preset;
-  /** All words leave together at this time. */
-  outAt?: Time;
-  outPreset?: Preset;
+/** Centers of laid-out units relative to their <p>'s center, in px (layout px, unaffected by transforms). */
+function useUnitCenters(enabled: boolean): [(i: number) => ((el: HTMLElement | null) => void) | undefined, Array<[number, number]>] {
+  const els = useRef<Array<HTMLElement | null>>([]);
+  const [centers, setCenters] = useState<Array<[number, number]>>([]);
+  useLayoutEffect(() => {
+    if (!enabled) return;
+    const next = els.current.map((el): [number, number] => {
+      const parent = el?.offsetParent as HTMLElement | null;
+      if (!el || !parent) return [0, 0];
+      return [el.offsetLeft + el.offsetWidth / 2 - parent.offsetWidth / 2, el.offsetTop + el.offsetHeight / 2 - parent.offsetHeight / 2];
+    });
+    if (next.length !== centers.length || next.some(([x, y], i) => Math.abs(x - centers[i]![0]) > 0.5 || Math.abs(y - centers[i]![1]) > 0.5)) setCenters(next);
+  });
+  return [(i) => (enabled ? (el) => void (els.current[i] = el) : undefined), centers];
 }
 
-/** Headline that arrives word by word ("One → Endless → Endless creativity."). */
-export function WordBuild({ text, delay = 0, stagger = "0.09s", preset = "rise", outAt, outPreset = "blur", accentColor, ...type }: WordBuildProps) {
+export interface WordBuildProps extends TypeStyleProps {
+  /** Supports *accent*, "\n" for a line break, and a non-breaking space (U+00A0) to keep two words together. */
+  text: string;
+  delay?: Time;
+  /** Time between words (or letters, with `split="char"`). */
+  stagger?: Time;
+  preset?: Preset;
+  /** Animate word by word (default) or letter by letter. Letters suit wordmarks and one-word reveals. */
+  split?: "word" | "char";
+  /**
+   * Words start scattered across the frame and fly into the line: 0 = off, 1 = spread over
+   * most of the frame. For an editorial hook: loose words gather into one sentence.
+   */
+  scatter?: number;
+  /** With `scatter`: words appear in their scattered spots, then all fly into the line at this time. Omit to let each word fly in as it appears. */
+  gatherAt?: Time;
+  /** Arrival color: each word (or letter) lands in this color and settles to its own color over `flashFor`. A fresh, warm accent without coloring the whole line. */
+  flash?: string;
+  /** How long the arrival color takes to settle. */
+  flashFor?: Time;
+  /** Words leave at this time: all together, or one after another with `outStagger`. */
+  outAt?: Time;
+  outPreset?: Preset;
+  /** Time between words leaving, in reading order. 0 = all together. */
+  outStagger?: Time;
+  seed?: string;
+}
+
+/**
+ * Headline that arrives word by word ("One → Endless → Endless creativity."), or letter by
+ * letter with `split="char"`. Add `scatter` for words that gather from across the frame,
+ * `flash` for an arrival color that settles, and `outStagger` to leave word by word.
+ */
+export function WordBuild({ text, delay = 0, stagger = "0.09s", preset = "rise", split = "word", scatter = 0, gatherAt, flash, flashFor = "0.4s", outAt, outPreset = "blur", outStagger = 0, seed = "words", accentColor, ...type }: WordBuildProps) {
   const frame = useFrame();
-  const { fps } = useVideoConfig();
+  const { fps, width, height } = useVideoConfig();
   const css = useTypeStyle(type);
   const accent = useAccent();
   const words = useMemo(() => parseWords(text), [text]);
   const d = toFrames(delay, fps);
   const s = toFrames(stagger, fps);
-  const exit = useExit({ at: outAt, duration: "0.28s" });
+  const os = toFrames(outStagger, fps);
+  const out = outAt === undefined ? undefined : toFrames(outAt, fps);
+  const exitLen = Math.max(1, Math.round(fps * 0.28));
+  const flashLen = Math.max(1, toFrames(flashFor, fps));
+  const fs = css.fontSize as number;
+  const g = gatherAt === undefined ? undefined : toFrames(gatherAt, fps);
+  const gather = g === undefined ? undefined : spring({ frame, fps, delay: g, ...SpringPresets.snappy });
   const align = type.align ?? "center";
+  const base = String(css.color ?? "currentColor");
+  const [measure, centers] = useUnitCenters(scatter > 0);
+
+  // One animated unit: a word, or one letter of a word. `n` is its index in reading order.
+  let n = 0;
+  const unit = (content: string, accentWord: boolean, key: string | number) => {
+    const i = n++;
+    const start = d + i * s;
+    const p = spring({ frame, fps, delay: start, ...SpringPresets.snappy });
+    let style = presetStyle(preset, p, fs * 0.5);
+    if (scatter > 0) {
+      // Fly from a random spot inside the frame (around the line's center) to the word's place.
+      const away = gather === undefined ? 1 - p : 1 - gather;
+      const [cx, cy] = centers[i] ?? [0, 0];
+      const dx = (random(`${seed}:${i}:x`) - 0.5) * 2 * 0.36 * width * scatter - cx;
+      const dy = (random(`${seed}:${i}:y`) - 0.5) * 2 * 0.36 * height * scatter - cy;
+      style = { ...style, transform: `translate(${dx * away}px, ${dy * away}px) ${style.transform ?? ""}`.trim() };
+    }
+    if (out !== undefined) {
+      const x = interpolate(frame, [out + i * os, out + i * os + exitLen], [0, 1], { easing: Easing.in });
+      if (x > 0) {
+        const leave = presetStyle(outPreset, 1 - x, fs * 0.3);
+        style = {
+          ...style,
+          ...leave,
+          transform: [style.transform, leave.transform].filter(Boolean).join(" ") || undefined,
+          filter: [style.filter, leave.filter].filter(Boolean).join(" ") || undefined,
+          opacity: Number(style.opacity ?? 1) * Number(leave.opacity ?? 1),
+        };
+      }
+    }
+    const final = accentWord ? (accentColor ?? accent) : base;
+    let color: string | undefined = accentWord ? final : undefined;
+    if (flash) {
+      // Fresh on arrival, settled once it has landed (after the gather, when there is one).
+      const landed = g === undefined ? start : Math.max(start, g);
+      const k = interpolate(frame, [landed + flashLen * 0.35, landed + flashLen], [1, 0], { easing: Easing.inOut });
+      if (k > 0) color = `color-mix(in srgb, ${flash} ${Math.round(k * 100)}%, ${final})`;
+    }
+    return (
+      <span key={key} ref={measure(i)} style={{ display: "inline-block", whiteSpace: "pre", ...style, color }}>
+        {content}
+      </span>
+    );
+  };
+
   return (
-    <p style={{ ...css, display: "flex", flexWrap: "wrap", justifyContent: align === "center" ? "center" : align === "right" ? "flex-end" : "flex-start", columnGap: "0.26em" }}>
+    <p style={{ ...css, position: "relative", display: "flex", flexWrap: "wrap", justifyContent: align === "center" ? "center" : align === "right" ? "flex-end" : "flex-start", columnGap: "0.26em" }}>
       {words.map((w, i) => {
         if (w.br) return <span key={i} style={{ flexBasis: "100%", height: 0 }} />;
-        const p = spring({ frame, fps, delay: d + i * s, ...SpringPresets.snappy });
-        const enter = presetStyle(preset, p, (css.fontSize as number) * 0.5);
-        const leave = exit > 0 ? presetStyle(outPreset, 1 - exit, (css.fontSize as number) * 0.3) : {};
+        if (split === "word") return unit(w.text, w.accent, i);
         return (
-          <span key={i} style={{ display: "inline-block", ...enter, ...leave, opacity: Number(enter.opacity ?? 1) * Number(leave.opacity ?? 1), color: w.accent ? (accentColor ?? accent) : undefined }}>
-            {w.text}
+          <span key={i} style={{ display: "inline-flex", whiteSpace: "nowrap" }}>
+            {Array.from(w.text).map((ch, j) => unit(ch, w.accent, j))}
           </span>
         );
       })}

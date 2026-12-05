@@ -20,6 +20,8 @@ export interface BundledFont {
   load: () => Promise<unknown>;
   /** Weights to warm up, so the first frame using them is already correct. */
   weights: number[];
+  /** Also warm up the italic of each weight. */
+  italic?: boolean;
 }
 
 export interface CustomFont {
@@ -37,7 +39,7 @@ const mono = `ui-monospace, "SF Mono", Menlo, monospace`;
 const serif = `ui-serif, Georgia, serif`;
 const all = [300, 400, 500, 600, 700, 800];
 
-const font = (family: string, fallback: string, load: () => Promise<unknown>, weights = all): BundledFont => ({ family, fallback, load, weights });
+const font = (family: string, fallback: string, load: () => Promise<unknown>, weights = all, italic = false): BundledFont => ({ family, fallback, load, weights, italic });
 
 /** Curated, open-source (SIL OFL) fonts that suit product motion. */
 export const fonts = {
@@ -49,7 +51,8 @@ export const fonts = {
   plusJakartaSans: font("Plus Jakarta Sans Variable", sans, () => import("@fontsource-variable/plus-jakarta-sans")),
   spaceGrotesk: font("Space Grotesk Variable", sans, () => import("@fontsource-variable/space-grotesk"), [400, 500, 600, 700]),
   instrumentSans: font("Instrument Sans Variable", sans, () => import("@fontsource-variable/instrument-sans"), [400, 500, 600, 700]),
-  instrumentSerif: font("Instrument Serif", serif, () => import("@fontsource/instrument-serif"), [400]),
+  /** Editorial serif with a true italic: use `fontStyle: "italic"` for a one-line accent. */
+  instrumentSerif: font("Instrument Serif", serif, () => Promise.all([import("@fontsource/instrument-serif"), import("@fontsource/instrument-serif/400-italic.css")]), [400], true),
   jetbrainsMono: font("JetBrains Mono Variable", mono, () => import("@fontsource-variable/jetbrains-mono"), [400, 500, 700]),
   figtree: font("Figtree Variable", sans, () => import("@fontsource-variable/figtree")),
   outfit: font("Outfit Variable", sans, () => import("@fontsource-variable/outfit")),
@@ -71,7 +74,7 @@ export function loadFont(f: BundledFont | CustomFont | FontName): string {
   const done = delayRender(`font ${def.family}`);
   const ready =
     "load" in def
-      ? def.load().then(() => Promise.all(def.weights.map((w) => document.fonts.load(`${w} 32px "${def.family}"`))))
+      ? def.load().then(() => Promise.all(def.weights.flatMap((w) => [`${w} 32px`, ...(def.italic ? [`italic ${w} 32px`] : [])]).map((f) => document.fonts.load(`${f} "${def.family}"`))))
       : new FontFace(def.family, `url(${JSON.stringify(def.src)})`, { weight: def.weight ?? "100 900", style: def.style ?? "normal" })
           .load()
           .then((face) => {

@@ -152,3 +152,36 @@ export function Stagger({ each = "0.07s", delay = 0, children, itemStyle, ...res
     </>
   );
 }
+
+export interface BreatheProps {
+  /** Scale swing, as a fraction (0.012 = ±1.2%). Keep it small enough that nobody notices it directly. */
+  amount?: number;
+  /** One full breath. */
+  period?: Time;
+  /** Vertical float, as a fraction of the short side. */
+  float?: number;
+  /** When the breathing starts (fades in over one period, so it never jumps). */
+  delay?: Time;
+  style?: CSSProperties;
+  inline?: boolean;
+  children?: ReactNode;
+}
+
+/**
+ * Slow, barely visible life for something that has finished arriving: a logo lockup on the
+ * end card, a hero object between beats. Premium end cards keep breathing instead of
+ * freezing. It isn't a beat: mid-video you still need something new every 0.75–1.5s.
+ */
+export function Breathe({ amount = 0.012, period = "3s", float = 0.004, delay = 0, style, inline, children }: BreatheProps) {
+  const frame = useFrame();
+  const { fps } = useVideoConfig();
+  const { unit } = useFormat();
+  const d = toFrames(delay, fps);
+  const len = Math.max(1, toFrames(period, fps));
+  const t = Math.max(0, frame - d);
+  const ramp = Math.min(1, t / len);
+  const w = Math.sin((t / len) * Math.PI * 2) * ramp;
+  const v = Math.sin((t / len) * Math.PI * 2 + 1.3) * ramp;
+  const motion: CSSProperties = { transform: `translateY(${v * float * unit}px) scale(${1 + w * amount})` };
+  return <div style={{ display: inline ? "inline-block" : undefined, ...mergeMotion(style ?? {}, motion) }}>{children}</div>;
+}

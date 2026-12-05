@@ -1,5 +1,5 @@
 import { type CSSProperties } from "react";
-import { useFrame, useVideoConfig, random } from "@fastmotion/core";
+import { useFrame, useVideoConfig, useFormat, random } from "@fastmotion/core";
 
 export interface MeshGradientProps {
   colors?: string[];
@@ -40,4 +40,26 @@ export function Solid({ color, style }: { color: string; style?: CSSProperties }
 export function Spotlight({ color = "rgba(255,255,255,0.10)", style }: { color?: string; style?: CSSProperties }) {
   const { width, height } = useVideoConfig();
   return <div style={{ position: "absolute", inset: 0, background: `radial-gradient(circle ${Math.max(width, height) * 0.5}px at 50% 40%, ${color}, transparent 70%)`, ...style }} />;
+}
+
+export interface GrainProps {
+  /** Strength, 0–1. 0.05–0.1 reads as paper; more looks dirty. */
+  opacity?: number;
+  /** Grain size: the noise tile's width as a fraction of the short side. */
+  size?: number;
+  /** How the grain mixes with what's under it. "multiply" for light backgrounds, "screen" or "overlay" for dark ones. */
+  blend?: CSSProperties["mixBlendMode"];
+  seed?: number;
+}
+
+/**
+ * Static paper grain over the whole frame: a tactile, printed feel for warm off-white
+ * backgrounds. Put it last in a scene so it sits on top. It doesn't move,
+ * so it never hides a dead hold from you or from lint.
+ */
+export function Grain({ opacity = 0.07, size = 0.24, blend = "multiply", seed = 3 }: GrainProps) {
+  const { unit } = useFormat();
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" seed="${seed}" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>`;
+  const tile = unit * size;
+  return <div style={{ position: "absolute", inset: 0, pointerEvents: "none", opacity, mixBlendMode: blend, backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(svg)}")`, backgroundSize: `${tile}px ${tile}px` }} />;
 }

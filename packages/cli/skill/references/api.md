@@ -622,6 +622,22 @@ Animates each child in turn.
 | `duration?` | `Time` |  | Use a fixed-length eased tween instead of a spring. |
 | `easing?` | `EasingFn` |  |  |
 
+#### `<Breathe>`
+
+Slow, barely visible life for something that has finished arriving: a logo lockup on the
+end card, a hero object between beats. Premium end cards keep breathing instead of
+freezing. It isn't a beat: mid-video you still need something new every 0.75–1.5s.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `amount?` | `number` | `0.012` | Scale swing, as a fraction (0.012 = ±1.2%). Keep it small enough that nobody notices it directly. |
+| `period?` | `Time` | `"3s"` | One full breath. |
+| `float?` | `number` | `0.004` | Vertical float, as a fraction of the short side. |
+| `delay?` | `Time` | `0` | When the breathing starts (fades in over one period, so it never jumps). |
+| `style?` | `CSSProperties` |  |  |
+| `inline?` | `boolean` |  |  |
+| `children?` | `ReactNode` |  |  |
+
 #### type `Preset`
 
 ```ts
@@ -706,16 +722,25 @@ interface ThemeTokens {
 
 #### `<WordBuild>`
 
-Headline that arrives word by word ("One → Endless → Endless creativity.").
+Headline that arrives word by word ("One → Endless → Endless creativity."), or letter by
+letter with `split="char"`. Add `scatter` for words that gather from across the frame,
+`flash` for an arrival color that settles, and `outStagger` to leave word by word.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `text` | `string` |  | Supports *accent*, "\n" for a line break, and \u00A0 to keep two words together. |
+| `text` | `string` |  | Supports *accent*, "\n" for a line break, and a non-breaking space (U+00A0) to keep two words together. |
 | `delay?` | `Time` | `0` |  |
-| `stagger?` | `Time` | `"0.09s"` | Time between words. |
+| `stagger?` | `Time` | `"0.09s"` | Time between words (or letters, with `split="char"`). |
 | `preset?` | `Preset` | `"rise"` |  |
-| `outAt?` | `Time` |  | All words leave together at this time. |
+| `split?` | `"word" \| "char"` | `"word"` | Animate word by word (default) or letter by letter. Letters suit wordmarks and one-word reveals. |
+| `scatter?` | `number` | `0` | Words start scattered across the frame and fly into the line: 0 = off, 1 = spread over most of the frame. For an editorial hook: loose words gather into one sentence. |
+| `gatherAt?` | `Time` |  | With `scatter`: words appear in their scattered spots, then all fly into the line at this time. Omit to let each word fly in as it appears. |
+| `flash?` | `string` |  | Arrival color: each word (or letter) lands in this color and settles to its own color over `flashFor`. A fresh, warm accent without coloring the whole line. |
+| `flashFor?` | `Time` | `"0.4s"` | How long the arrival color takes to settle. |
+| `outAt?` | `Time` |  | Words leave at this time: all together, or one after another with `outStagger`. |
 | `outPreset?` | `Preset` | `"blur"` |  |
+| `outStagger?` | `Time` | `0` | Time between words leaving, in reading order. 0 = all together. |
+| `seed?` | `string` | `"words"` |  |
 | `size?` | `number` |  | Font size as a fraction of the format's short side (0.085 ≈ 92px at 1080). |
 | `weight?` | `number` |  |  |
 | `color?` | `string` |  |  |
@@ -1223,6 +1248,21 @@ Centers its children in the frame (a flex column with gap).
 | `gap?` | `number` | `0.03` |  |
 | `style?` | `CSSProperties` |  |  |
 
+#### `<FlashCuts>`
+
+Rapid-fire montage: hard cuts through many full-frame shots, a few frames each (one mascot
+in twelve styles in two seconds). Use it once per video, for range ("one character, twelve
+looks", "every kind of team"), right after a line that sets it up. Keep the subject in the
+same place in every shot.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `children` | `ReactNode` |  | One full-frame shot per child, shown in order. |
+| `each?` | `Time` | `"0.15s"` | How long each shot stays. 4–5 frames (0.13–0.17s) reads as a rapid-fire montage. |
+| `delay?` | `Time` | `0` |  |
+| `hold?` | `boolean` | `true` | Keep the last shot on screen after the montage. Default true. |
+| `sfx?` | `boolean` | `true` | A soft tick on every cut. Default true. |
+
 ### devices
 
 #### `<Phone>`
@@ -1294,6 +1334,42 @@ Soft spotlight vignette that keeps the eye on the center.
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `color?` | `string` | `"rgba(255,255,255,0.10)"` |  |
+| `style?` | `CSSProperties` |  |  |
+
+#### `<Grain>`
+
+Static paper grain over the whole frame: a tactile, printed feel for warm off-white
+backgrounds. Put it last in a scene so it sits on top. It doesn't move,
+so it never hides a dead hold from you or from lint.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `opacity?` | `number` | `0.07` | Strength, 0–1. 0.05–0.1 reads as paper; more looks dirty. |
+| `size?` | `number` | `0.24` | Grain size: the noise tile's width as a fraction of the short side. |
+| `blend?` | `MixBlendMode` | `"multiply"` | How the grain mixes with what's under it. "multiply" for light backgrounds, "screen" or "overlay" for dark ones. |
+| `seed?` | `number` | `3` |  |
+
+### sticker
+
+#### `<Sticker>`
+
+Die-cut sticker that slaps onto the frame: it drops in from slightly above the camera,
+lands with a small overshoot and its shadow tightens as it sticks. Use several with
+staggered delays for a collage ending; `flip` adds the peel-and-flip moment.
+
+  <Sticker delay={beat(0)} rotate={-8}><Logo /></Sticker>
+  <Sticker delay={beat(0.5)} rotate={6} flip><Badge /></Sticker>
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `children` | `ReactNode` |  | The printed side: a logo, a badge, an illustration, a wordmark. Transparent PNG/SVG shapes get a die-cut outline that follows their shape. |
+| `delay?` | `Time` | `0` | When the sticker starts flying in; it lands about 0.15s later. |
+| `rotate?` | `number` | `0` | Resting tilt in degrees. Vary it per sticker (−12…12) so a collage looks hand-placed. |
+| `border?` | `number` | `0.008` | Width of the die-cut border as a fraction of the short side. 0 for none. |
+| `borderColor?` | `string` | `"#fff"` |  |
+| `flip?` | `boolean` | `false` | Land with the blank back facing up, then flip to the printed side, like peeling a sticker off its sheet. |
+| `shadow?` | `number` | `1` | Shadow strength 0–1. The shadow is big while the sticker is in the air and tight once it's stuck. |
+| `sfx?` | `boolean` | `true` | A soft tap when it lands. Default true. |
 | `style?` | `CSSProperties` |  |  |
 
 ### series
@@ -1393,6 +1469,7 @@ interface BundledFont {
   fallback: string; // Fallback stack appended after the family.
   load: () => Promise<unknown>; // Dynamic import of the font's CSS, so only the fonts you use are loaded.
   weights: number[]; // Weights to warm up, so the first frame using them is already correct.
+  italic?: boolean; // Also warm up the italic of each weight.
 }
 ```
 
