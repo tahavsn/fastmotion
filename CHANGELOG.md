@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.0](https://github.com/tahavsn/fastmotion/compare/v0.4.0...v0.5.0) (2026-12-06)
+
+
+### Features
+
+* thumbnails and covers ([3e0512a](https://github.com/tahavsn/fastmotion/commit/3e0512ac5caa5f48a45ebff5727e55a646af3dfc))
+* thumbnails and covers ([5a8a68e](https://github.com/tahavsn/fastmotion/commit/5a8a68e0d20678ef58aa227a95324181c84a3705))
+
 ## [0.4.0](https://github.com/tahavsn/fastmotion/compare/v0.3.1...v0.4.0) (2026-12-05)
 
 
