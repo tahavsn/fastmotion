@@ -95,6 +95,7 @@ You can make a video by hand too: it's a React project.
 4. Change the scenes in `scenes/`. The template is a complete, working launch video; each scene is one file. Copy recipes from `.claude/skills/fastmotion/references/patterns.md` and look up components in `references/api.md`.
 5. Re-time it in `composition.tsx` (scenes are placed on the music's beats), swap the music with `npx fastmotion beats`.
 6. `npx fastmotion review composition.tsx` checks pacing and text sizes and makes contact sheets; `npx fastmotion render composition.tsx` writes the final 4K MP4s.
+7. `npx fastmotion thumbnail composition.tsx` writes the YouTube thumbnail (16:9) and the Reels/TikTok/Shorts cover (9:16) from `thumbnail.tsx`, checks they read at feed size, and shows them in a feed preview.
 
 ## Quick start (this repo)
 
@@ -107,6 +108,7 @@ pnpm exec fastmotion dev composition.tsx                 # studio: scrub, step f
 pnpm exec fastmotion render composition.tsx --draft      # half-res, fast, for review
 pnpm exec fastmotion render composition.tsx              # final 4K masters, every format → out/
 pnpm exec fastmotion still composition.tsx --frame 45    # one PNG
+pnpm exec fastmotion thumbnail composition.tsx           # thumbnails + covers, lint, feed preview
 ```
 
 Requires Node 20+ and ffmpeg on your PATH.
@@ -292,7 +294,7 @@ Presets: `fade`, `up`, `down`, `left`, `right`, `pop`, `blur`, `scale`, `rise`.
 | `@fastmotion/sfx` | 320 CC0 sound effects with sync points and levels |
 | `@fastmotion/quality` | `analyze`, `lint` and `review`, plus reference profiles |
 | `@fastmotion/renderer` | Vite + headless Chromium capture via CDP → ffmpeg (BT.709), parallel workers |
-| `fastmotion` | CLI: `dev`, `render`, `still`, `beats`, `demo-track`, `lint`, `review`, `analyze` |
+| `fastmotion` | CLI: `dev`, `render`, `still`, `thumbnail`, `beats`, `demo-track`, `lint`, `review`, `analyze` |
 
 ## License
 

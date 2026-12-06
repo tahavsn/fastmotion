@@ -6,7 +6,7 @@ import { runCreate } from "./create.js";
 import { applySource, linkSource, syncSource, SOURCE_FILE } from "./source.js";
 import { render, Renderer, startServer, runChecks, installChromium } from "@fastmotion/renderer";
 import { detectBeats, decode, mix, writeWav, demoTrack, encodeWav, metronome, envelope } from "@fastmotion/audio";
-import { analyzeVideo, lintComposition, reviewComposition, targets, type Issue } from "@fastmotion/quality";
+import { analyzeVideo, lintComposition, reviewComposition, exportThumbnails, targets, type Issue } from "@fastmotion/quality";
 import { runEncode } from "./encode.js";
 import { init, installSkill, listTemplates } from "./init.js";
 
@@ -30,12 +30,13 @@ Preview and check
   fastmotion scenes <entry>              List scenes with their frame ranges
   fastmotion strip <entry> --scene <n>   Contact sheet of one scene, in seconds (no video render)
   fastmotion still <entry> [options]     Save one frame as PNG
+  fastmotion thumbnail <entry> [options] Thumbnails (16:9) and covers (9:16) as JPEG ≤ 2 MB, lint, feed preview
   fastmotion lint <entry>                Check pacing, text size, safe area, CSS animation, beat sync
   fastmotion review <entry>              Draft render + analysis + contact sheets + lint → report.md
   fastmotion analyze <video.mp4>         Measure pacing of any video (holds, cuts) + contact sheets
 
 Render
-  fastmotion render <entry> [options]    Render MP4s (4K masters, every format, music + sound)
+  fastmotion render <entry> [options]    Render MP4s (4K masters, every format, music + sound) and thumbnails
 
 Audio
   fastmotion beats <audio> [options]     Detect tempo, beats and downbeats → JSON
@@ -51,6 +52,7 @@ Render options:
       --crf <n>          x264 quality (default 14)
       --density <n>      Pixel density: 2 = 4K masters from the 1080p layout (default), 1 = 1080p
       --no-audio         Skip music and sound effects
+      --no-thumbnails    Skip the thumbnails (written to <out>/thumbnails when the composition has them)
 
 Lint / review / analyze options:
   -f, --format <name>    Only these formats (repeatable)
@@ -77,6 +79,13 @@ Beats options:
   -o, --out <file>       Output JSON (default: <audio>.beats.json)
       --check            Also write <audio>.beats-check.wav: the track with a click on every
                          beat (accented on downbeats), to verify the grid by ear
+
+Thumbnail options:
+  -n, --name <variant>   Only this variant (repeatable). Default: every variant in defineComposition({ thumbnails })
+  -f, --format <name>    Only these formats (repeatable). Default: all
+  -o, --out <dir>        Output folder (default out/thumbnails)
+      --frame <n>        No thumbnails defined: use this video frame (default: the last, the end card)
+      --json             Machine-readable output
 
 Still options:
       --frame <n>        Frame number (default 0)
@@ -130,6 +139,8 @@ async function main() {
       crf: { type: "string" },
       port: { type: "string" },
       "no-audio": { type: "boolean" },
+      "no-thumbnails": { type: "boolean" },
+      name: { type: "string", short: "n", multiple: true },
       check: { type: "boolean" },
       bpm: { type: "string" },
       bars: { type: "string" },
@@ -236,12 +247,32 @@ async function main() {
         },
       });
       if (process.stdout.isTTY) process.stdout.write("\n");
+      // Thumbnails come with a full render (not drafts or partial renders), when there are any.
+      let thumbs: Awaited<ReturnType<typeof exportThumbnails>> | undefined;
+      if (!values["no-thumbnails"] && !values.draft && !frameRange && results[0]?.meta.thumbnails.length) {
+        thumbs = await exportThumbnails({ entry, outDir: path.join(path.resolve(values.out ?? "out"), "thumbnails"), formats: values.format, lint: false });
+      }
       for (const r of results) {
         const fps = (r.frames / r.seconds).toFixed(1);
         console.log(`✓ ${path.relative(process.cwd(), r.file)}  (${r.width}×${r.height}, ${r.seconds.toFixed(1)}s, ${fps} frames/s)`);
         if (r.audio) console.log(`  audio: ${r.audio.music ? "music + " : ""}${r.audio.cues} sound cues`);
         if (r.audio?.missing.length) console.warn(`  ⚠ no sound for cue(s): ${r.audio.missing.join(", ")}. Add them to audio.sfx.sounds.`);
       }
+      for (const t of thumbs?.files ?? []) console.log(`✓ ${path.relative(process.cwd(), t.file)}  (${t.width}×${t.height}, ${(t.bytes / 1024).toFixed(0)} KB)`);
+      return;
+    }
+
+    case "thumbnail": {
+      const res = await exportThumbnails({ entry, outDir: values.out, formats: values.format, names: values.name, frame: values.frame !== undefined ? Number(values.frame) : undefined });
+      if (values.json) {
+        console.log(JSON.stringify({ fallback: res.fallback, files: res.files, preview: res.preview, errors: res.errors, warnings: res.warnings, issues: res.issues }, null, 2));
+      } else {
+        if (res.fallback) console.warn("! No thumbnails in defineComposition, so this is a video frame. Video frames rarely make good thumbnails: add thumbnails: { … } (see the skill's thumbnail reference).");
+        for (const t of res.files) console.log(`✓ ${path.relative(process.cwd(), t.file)}  (${t.width}×${t.height}, ${(t.bytes / 1024).toFixed(0)} KB)`);
+        if (res.preview) console.log(`  feed preview: ${path.relative(process.cwd(), res.preview)}  (look at this one: it's how people see them)`);
+        if (!res.fallback) printIssues(res.issues, res.errors, res.warnings);
+      }
+      process.exitCode = res.errors > 0 ? 1 : 0;
       return;
     }
 
@@ -432,8 +463,8 @@ async function writeStrip(pngs: Buffer[], frames: number[], fps: number, cols: n
 
 function printIssues(issues: Issue[], errors: number, warnings: number) {
   for (const i of issues) {
-    console.log(`${i.severity === "error" ? "✗" : "!"} ${i.rule.padEnd(13)} [${i.format}] ${i.message}`);
-    console.log(`  ${" ".repeat(13)} ${i.hint}`);
+    console.log(`${i.severity === "error" ? "✗" : "!"} ${i.rule.padEnd(15)} [${i.format}${i.thumbnail ? ` · thumbnail ${i.thumbnail}` : ""}] ${i.message}`);
+    console.log(`  ${" ".repeat(15)} ${i.hint}`);
   }
   console.log(issues.length ? `\n${errors} error(s), ${warnings} warning(s)` : "✓ No issues");
 }

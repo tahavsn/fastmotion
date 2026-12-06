@@ -34,6 +34,14 @@ Built-in sizes: landscape 1920×1080, vertical 1080×1920, square 1080×1080, po
 Formats: { readonly landscape: { readonly width: 1920; readonly height: 1080; }; readonly vertical: { readonly width: 1080; readonly height: 1920; }; readonly square: { readonly width: 1080; readonly height: 1080; }; readonly portrait: { readonly width: 1080; readonly height: 1350; }; }
 ```
 
+#### `THUMBNAIL_SECONDS`
+
+Length of a thumbnail's own timeline in seconds. It is captured on its last frame.
+
+```ts
+THUMBNAIL_SECONDS: 2
+```
+
 #### type `Composition`
 
 ```ts
@@ -44,6 +52,7 @@ interface Composition {
   formats: Record<string, FormatSpec>;
   component: ComponentType;
   audio?: AudioSettings;
+  thumbnails: Record<string, ComponentType>;
 }
 ```
 
@@ -58,6 +67,7 @@ interface CompositionInput {
   formats?: Record<string, FormatSpec> | ("landscape" | "vertical" | "square" | "portrait")[]; // Built-in format names or custom sizes. Defaults to ["landscape", "vertical"].
   component: ComponentType;
   audio?: AudioSettings; // Music, beat grid and sound effects.
+  thumbnails?: Record<string, ComponentType>; // Thumbnail variants by name, e.g. `{ product: ThumbProduct }`: static layouts exported in every format by `fastmotion thumbnail` and `render` (see references/thumbnail.md).
 }
 ```
 
@@ -109,6 +119,19 @@ Absolutely-filled layer, the usual container for a scene.
 |---|---|---|---|
 | `children?` | `ReactNode` |  |  |
 | `style?` | `CSSProperties` |  |  |
+
+#### `<At>`
+
+Render children frozen at one moment of the video: `<At frame="8.2s"><Main /></At>`.
+`frame` is absolute (from the start of the whole video). Use it in a thumbnail to reuse a
+scene you already built (the product UI, a payoff) behind a big headline, or in the video
+for a freeze-frame. Thumbnail lint treats text inside it as part of the picture (product UI),
+not as the thumbnail's copy: it doesn't count toward the word limit or the text checks.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `frame` | `Time` |  |  |
+| `children` | `ReactNode` |  |  |
 
 #### `useFrame()`
 

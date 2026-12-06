@@ -8,6 +8,7 @@ import { Renderer } from "@fastmotion/renderer";
 import { analyzeVideo, type Analysis } from "./analyze.js";
 import { lintComposition, type Issue, type LintResult } from "./lint.js";
 import { targets } from "./targets.js";
+import { exportThumbnails } from "./thumbnail.js";
 
 export interface ReviewOptions {
   entry: string;
@@ -18,12 +19,23 @@ export interface ReviewOptions {
 
 export interface ReviewResult {
   dir: string;
+  /** Thumbnail feed preview, when the composition has thumbnails. */
+  thumbnailPreview?: string;
   report: string;
   videos: Record<string, string>;
   analyses: Record<string, Analysis>;
   lint: LintResult;
   pass: boolean;
 }
+
+/** The questions an agent answers while looking at the thumbnail feed preview. */
+export const thumbnailChecklist = [
+  "In the 168px tile, can you read the headline and tell what the video is about in one second?",
+  "Does the thumbnail add one idea the title doesn't say, instead of repeating it?",
+  "Is there one large subject (the product UI cropped big, a result, a face), not a full tiny screen?",
+  "Do the variants differ in idea (product / outcome / tension), not only in color?",
+  "Does the 9:16 cover still read when cropped to the 3:4 grid cell?",
+];
 
 /** The questions an agent answers while looking at the contact sheets. */
 export const critiqueChecklist = [
@@ -78,15 +90,27 @@ export async function reviewComposition({ entry, outDir, formats, onProgress }: 
     for (const format of names) {
       const a = analyses[format]!;
       md.push(`## ${format}`, "", `Video: \`${path.relative(dir, videos[format]!)}\` (${a.duration}s, ${a.width}×${a.height})`, "", table(a), "");
-      const fi = lint.issues.filter((i) => i.format === format);
+      const fi = lint.issues.filter((i) => i.format === format && !i.thumbnail);
       md.push(fi.length ? fi.map(issueLine).join("\n") : "No issues.", "");
       md.push("Contact sheets (look at every one):", ...a.sheets.map((s) => `- \`${path.relative(dir, s)}\``), "");
+    }
+    let thumbnailPreview: string | undefined;
+    if (probe.meta.thumbnails?.length) {
+      onProgress?.("thumbnails");
+      const t = await exportThumbnails({ entry, outDir: path.join(dir, "thumbnails"), formats: names, lint: false, renderer: r });
+      thumbnailPreview = t.preview;
+      const ti = lint.issues.filter((i) => i.thumbnail);
+      md.push("## Thumbnails", "", ...t.files.map((f) => `- \`${path.relative(dir, f.file)}\` (${f.width}×${f.height}, ${Math.round(f.bytes / 1024)} KB)`), "");
+      md.push(ti.length ? ti.map((i) => issueLine(i).replace(") ", `, ${i.thumbnail} · ${i.format}) `)).join("\n") : "No issues.", "");
+      md.push(`Feed preview (look at it): \`${path.relative(dir, t.preview!)}\``, "", ...thumbnailChecklist.map((q) => `- [ ] ${q}`), "");
+    } else {
+      md.push("## Thumbnails", "", "None yet. Add `thumbnails` to defineComposition before handing off (see references/thumbnail.md).", "");
     }
     md.push("## Look at the sheets and answer", "", ...critiqueChecklist.map((q) => `- [ ] ${q}`), "");
     const report = path.join(dir, "report.md");
     await writeFile(report, md.join("\n"));
     await writeFile(path.join(dir, "report.json"), JSON.stringify({ issues: lint.issues, analyses, videos }, null, 2));
-    return { dir, report, videos, analyses, lint, pass: lint.errors === 0 };
+    return { dir, report, thumbnailPreview, videos, analyses, lint, pass: lint.errors === 0 };
   } finally {
     await r.close();
   }

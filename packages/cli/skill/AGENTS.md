@@ -56,7 +56,8 @@ npx fastmotion strip composition.tsx --scene <name> [-f vertical]   # contact sh
 npx fastmotion still composition.tsx --frame <n> [-f vertical]      # one frame
 npx fastmotion lint composition.tsx [--json]           # pacing, text size, safe area, CSS animation, beat sync
 npx fastmotion review composition.tsx [--json]         # drafts + metrics + sheets + lint → out/review/report.md
-npx fastmotion render composition.tsx                  # final MP4s with music + SFX → out/
+npx fastmotion thumbnail composition.tsx               # thumbnails + covers (JPEG ≤ 2 MB) + lint + feed-preview.png
+npx fastmotion render composition.tsx                  # final MP4s with music + SFX → out/, thumbnails → out/thumbnails/
 npx fastmotion beats <audio> [--check]                 # tempo, beats, downbeats → JSON
 npx fastmotion doctor [--fix]                          # check Node, ffmpeg, Chromium (--fix installs Chromium)
 ```
