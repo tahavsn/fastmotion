@@ -1,7 +1,8 @@
-export { defineComposition, toFrames, Formats, type Composition, type CompositionInput, type FormatSpec, type BuiltinFormat, type Time } from "./composition.js";
+export { defineComposition, toFrames, Formats, THUMBNAIL_SECONDS, type Composition, type CompositionInput, type FormatSpec, type BuiltinFormat, type Time } from "./composition.js";
 export {
   Sequence,
   Fill,
+  At,
   useFrame,
   useAbsoluteFrame,
   useTime,

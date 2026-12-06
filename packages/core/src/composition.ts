@@ -27,7 +27,22 @@ export interface CompositionInput {
   component: ComponentType;
   /** Music, beat grid and sound effects. */
   audio?: AudioSettings;
+  /**
+   * Thumbnail variants by name, e.g. `{ product: ThumbProduct }`: static layouts exported in every format by `fastmotion thumbnail` and `render` (see references/thumbnail.md).
+   *
+   * Each is a static layout rendered in every format (16:9 → the YouTube thumbnail, 9:16 → the Reels /
+   * TikTok / Shorts cover) by `fastmotion thumbnail` and `fastmotion render`. Up to 3 variants
+   * (YouTube's Test & Compare takes 3) that differ in idea, not in color.
+   *
+   * Each variant gets its own short timeline (THUMBNAIL_SECONDS) and is captured on its last
+   * frame, so kit entrances with their default delays have settled. Use `<At frame="8s">` to
+   * show a frozen moment of the video (the product UI you already built) behind the headline.
+   */
+  thumbnails?: Record<string, ComponentType>;
 }
+
+/** Length of a thumbnail's own timeline in seconds. It is captured on its last frame. */
+export const THUMBNAIL_SECONDS = 2;
 
 export interface Composition {
   id: string;
@@ -36,6 +51,7 @@ export interface Composition {
   formats: Record<string, FormatSpec>;
   component: ComponentType;
   audio?: AudioSettings;
+  thumbnails: Record<string, ComponentType>;
 }
 
 /** Define a video. Default-export the result from your composition file. Give `duration` (seconds) or `durationInFrames`; `formats` defaults to ["landscape", "vertical"]. */
@@ -59,7 +75,14 @@ export function defineComposition(input: CompositionInput): Composition {
     }
   }
 
-  return { id: input.id, fps, durationInFrames, formats, component: input.component, audio: input.audio };
+  const thumbnails = input.thumbnails ?? {};
+  for (const name of Object.keys(thumbnails)) {
+    if (!/^[a-z0-9][a-z0-9-]*$/i.test(name)) {
+      throw new Error(`Composition "${input.id}": thumbnail name "${name}" must be letters, digits and dashes (it becomes a file name)`);
+    }
+  }
+
+  return { id: input.id, fps, durationInFrames, formats, component: input.component, audio: input.audio, thumbnails };
 }
 
 /**

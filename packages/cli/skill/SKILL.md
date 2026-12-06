@@ -115,13 +115,21 @@ Then do all of this. Each part is mandatory:
 
 **Gate:** 0 lint errors in every format, warnings fixed or deliberately accepted, and you've looked at every sheet of the final round.
 
-### Step 7: Render and hand off
+### Step 7: Thumbnails, render and hand off
+
+Every video gets thumbnails: a 16:9 thumbnail and a 9:16 cover. They're static layouts in `thumbnail.tsx`, registered as `thumbnails` in `defineComposition`, not frames picked from the video. Read `references/thumbnail.md`, make 1–3 variants that differ in idea, then:
 
 ```bash
-npx fastmotion render composition.tsx     # final: 4K masters (2× density), every format, music + SFX → out/
+npx fastmotion thumbnail composition.tsx  # JPEGs ≤ 2 MB + lint + out/thumbnails/feed-preview.png
 ```
 
-Tell the user where the files are and how long the video runs. Give the one-line story. List what you assumed and what they might change, such as swapping the placeholder music (`npx fastmotion beats`) or re-timing a scene in `composition.tsx`. Offer `npx fastmotion dev composition.tsx` for live preview.
+**Open `feed-preview.png`**: it shows each variant at the size people actually see it. Fix until lint shows 0 errors and the headline reads in the 168px tile.
+
+```bash
+npx fastmotion render composition.tsx     # final: 4K masters (2× density), every format, music + SFX → out/, thumbnails → out/thumbnails/
+```
+
+Tell the user where the files are (videos and thumbnails) and how long the video runs. Give the one-line story. List what you assumed and what they might change, such as swapping the placeholder music (`npx fastmotion beats`) or re-timing a scene in `composition.tsx`. Offer `npx fastmotion dev composition.tsx` for live preview.
 
 ## When the product changes
 
@@ -149,7 +157,8 @@ The renderer seeks frame by frame across parallel browser pages, so these rules 
 brief.md            what the video must say (Step 1)
 storyboard.md       beat-by-beat plan (Step 3)
 theme.ts            brand tokens + fonts
-composition.tsx     the timeline: <Series> of beat-placed scenes + audio
+composition.tsx     the timeline: <Series> of beat-placed scenes + audio + thumbnails
+thumbnail.tsx       thumbnail / cover variants (Step 7)
 scenes/*.tsx        one scene per file, one idea per scene
 ui/*.tsx            rebuilt product UI, wrapped in <Anchor> where targeted
 assets/             music + beats JSON, logo, screenshots (assets/brand/ from init --from)
@@ -161,10 +170,11 @@ out/                renders, review report, strips (gitignored)
 
 | Command | Use |
 |---|---|
-| `npx fastmotion dev composition.tsx` | Studio: live preview, scrub, step frames, switch formats, music in sync |
+| `npx fastmotion dev composition.tsx` | Studio: live preview, scrub, step frames, switch formats and thumbnails (▣), music in sync |
 | `npx fastmotion scenes composition.tsx` | Scene names and frame ranges |
 | `npx fastmotion strip composition.tsx --scene <name> [-f vertical]` | Contact sheet of one scene, in seconds |
 | `npx fastmotion still composition.tsx --frame <n> [-f vertical]` | One frame as PNG |
+| `npx fastmotion thumbnail composition.tsx [-n <variant>] [-f landscape]` | Thumbnails (16:9) and covers (9:16) as JPEG ≤ 2 MB, thumbnail lint, `feed-preview.png` |
 | `npx fastmotion lint composition.tsx [--json]` | Pacing, text size, safe area, CSS animation, beat sync |
 | `npx fastmotion review composition.tsx [--json]` | Draft renders + metrics + contact sheets + lint → `out/review/report.md` |
 | `npx fastmotion render composition.tsx [--draft] [-f landscape] [--density 1]` | Final MP4s with audio: 4K by default (crisp on Retina/4K screens); `--density 1` for 1080p; `--draft` for quick half-res checks |
@@ -190,4 +200,5 @@ Read these when you reach the matching step. Don't load them all up front.
 | `references/audio.md` | Step 4: music choice, beats, how and where to use sound effects |
 | `references/sounds.md` | Step 5: the 320 bundled sounds, what each is for, and its id |
 | `references/review.md` | Step 6: lint rule → fix, visual problems → fix, when to stop |
+| `references/thumbnail.md` | Step 7: thumbnail and cover rules, variants, tested layouts, thumbnail lint rules → fix |
 | `references/troubleshooting.md` | Errors from install, render, fonts, audio, camera framing |

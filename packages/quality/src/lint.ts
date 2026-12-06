@@ -13,13 +13,16 @@ import { Renderer } from "@fastmotion/renderer";
 import { analyzeVideo, type Analysis } from "./analyze.js";
 import { pageCheck, type PageCheckResult } from "./page-check.js";
 import { targets } from "./targets.js";
+import { lintThumbnails } from "./thumbnail.js";
 
 export type Severity = "error" | "warning";
 
 export interface Issue {
   severity: Severity;
-  rule: "hold" | "held-time" | "text-size" | "text-edge" | "css-animation" | "off-beat";
+  rule: "hold" | "held-time" | "text-size" | "text-edge" | "css-animation" | "off-beat" | "thumb-text-size" | "thumb-words" | "thumb-badge" | "thumb-crop" | "thumb-contrast" | "thumb-filesize";
   format: string;
+  /** Set for issues in a thumbnail variant (its name). */
+  thumbnail?: string;
   /** Time range in seconds. */
   at?: [number, number];
   message: string;
@@ -138,6 +141,8 @@ export interface LintOptions {
   videos?: Record<string, string>;
   /** Skip the pacing render. */
   pacing?: boolean;
+  /** Also lint the thumbnail variants (defineComposition({ thumbnails })). Default true. */
+  thumbnails?: boolean;
   /** Seconds between page-check samples. Default 0.2. */
   sampleEvery?: number;
   renderer?: Renderer;
@@ -193,6 +198,7 @@ export async function lintComposition(opts: LintOptions): Promise<LintResult> {
         issues.push(...pacingIssues(a, format));
       }
     }
+    if (opts.thumbnails !== false) issues.push(...(await lintThumbnails(r, names)));
   } finally {
     if (!opts.renderer) await r.close();
     await rm(tmp, { recursive: true, force: true });

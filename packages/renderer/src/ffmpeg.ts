@@ -89,3 +89,38 @@ export async function concatSegments(segments: string[], output: string, listFil
   await writeFile(listFile, segments.map((s) => `file '${s.replace(/'/g, "'\\''")}'`).join("\n"));
   await runFfmpeg(["-f", "concat", "-safe", "0", "-i", listFile, "-c", "copy", "-movflags", "+faststart", output]);
 }
+
+/** Run ffmpeg with `input` on stdin and return stdout. */
+export function ffmpegPipe(args: string[], input: Buffer): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const proc = spawn("ffmpeg", ["-v", "error", ...args], { stdio: ["pipe", "pipe", "pipe"] });
+    const out: Buffer[] = [];
+    let err = "";
+    proc.stdout.on("data", (d: Buffer) => out.push(d));
+    proc.stderr.on("data", (d) => (err += d));
+    proc.on("error", (e) => reject(new Error(`Could not start ffmpeg (${e.message}). Install it, e.g. "brew install ffmpeg".`)));
+    proc.on("close", (code) => (code === 0 ? resolve(Buffer.concat(out)) : reject(new Error(`ffmpeg exited with ${code}: ${err.trim()}`))));
+    proc.stdin.end(input);
+  });
+}
+
+/**
+ * Encode a PNG as a JPEG no larger than `maxBytes` (YouTube's thumbnail limit is 2 MB),
+ * starting at the best quality and stepping down only as far as needed.
+ */
+export async function encodeJpeg(png: Buffer, maxBytes = 2 * 1024 * 1024): Promise<{ jpeg: Buffer; quality: number; fits: boolean }> {
+  let last: Buffer | undefined;
+  // mjpeg qscale: 1 is best. 2–3 are visually lossless for flat graphics; past 8 artifacts show.
+  for (const q of [2, 3, 4, 5, 6, 8]) {
+    last = await ffmpegPipe(["-f", "png_pipe", "-i", "-", "-q:v", String(q), "-pix_fmt", "yuvj444p", "-f", "mjpeg", "-"], png);
+    if (last.length <= maxBytes) return { jpeg: last, quality: q, fits: true };
+  }
+  return { jpeg: last!, quality: 8, fits: false };
+}
+
+/** Decode a PNG to raw RGB pixels. */
+export async function decodeRgb(png: Buffer, width: number, height: number): Promise<Buffer> {
+  const raw = await ffmpegPipe(["-f", "png_pipe", "-i", "-", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], png);
+  if (raw.length !== width * height * 3) throw new Error(`decodeRgb: expected ${width}×${height}, got ${raw.length} bytes`);
+  return raw;
+}

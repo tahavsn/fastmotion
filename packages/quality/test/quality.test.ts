@@ -3,8 +3,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { analyzeVideo, lintComposition } from "../src/index.js";
+import { analyzeVideo, lintComposition, exportThumbnails, thumbnailTargets, textContrast, contrastRatio, luminance } from "../src/index.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 let dir: string;
@@ -54,5 +55,47 @@ describe("lintComposition", () => {
     expect(hold.at![0]).toBeGreaterThan(0.9);
     const offBeat = res.issues.find((i) => i.rule === "off-beat")!;
     expect(offBeat.message).toMatch(/2 frames before/);
+  });
+});
+
+describe("thumbnails", () => {
+  it("exports every variant × format as a JPEG under 2 MB, with a feed preview", async () => {
+    const out = path.join(dir, "thumbs");
+    const res = await exportThumbnails({ entry: path.join(here, "fixtures/thumbs.tsx"), outDir: out });
+    expect(res.fallback).toBe(false);
+    expect(res.files.map((f) => path.basename(f.file)).sort()).toEqual(["thumbs-bad-landscape.jpg", "thumbs-bad-vertical.jpg", "thumbs-good-landscape.jpg", "thumbs-good-vertical.jpg"]);
+    for (const f of res.files) {
+      const probe = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_name,width,height", "-of", "csv=p=0", f.file]).toString().trim();
+      expect(probe).toBe(`mjpeg,${f.width},${f.height}`);
+      expect(f.bytes).toBeLessThan(thumbnailTargets.maxBytes);
+    }
+    expect(res.preview && existsSync(res.preview)).toBe(true);
+
+    // "good" is clean: its headline is big and clear, and the small UI text inside <At> is picture, not copy.
+    expect(res.issues.filter((i) => i.thumbnail === "good")).toEqual([]);
+
+    const bad = (format: string) => new Set(res.issues.filter((i) => i.thumbnail === "bad" && i.format === format).map((i) => i.rule));
+    expect([...bad("landscape")].sort()).toEqual(["thumb-badge", "thumb-contrast", "thumb-text-size", "thumb-words"]);
+    expect(bad("vertical")).toContain("thumb-crop");
+    expect(res.issues.find((i) => i.thumbnail === "bad" && i.rule === "thumb-contrast")!.severity).toBe("error");
+  });
+
+  it("falls back to a video frame when the composition has no thumbnails", async () => {
+    const res = await exportThumbnails({ entry: path.join(here, "fixtures/bad.tsx"), outDir: path.join(dir, "fallback"), preview: false });
+    expect(res.fallback).toBe(true);
+    expect(res.files).toHaveLength(1);
+    expect(res.issues).toEqual([]);
+  });
+});
+
+describe("textContrast", () => {
+  it("measures text color against the pixels behind it", () => {
+    const w = 10, h = 10;
+    const rgb = Buffer.alloc(w * h * 3, 0); // black background
+    for (let i = 0; i < 20; i++) rgb.fill(255, i * 3, i * 3 + 3); // a few white "glyph" pixels
+    const c = textContrast({ text: "x", px: 10, box: [0, 0, 10, 10], color: [255, 255, 255] }, rgb, w, h)!;
+    expect(c).toBeCloseTo(21, 0);
+    expect(textContrast({ text: "x", px: 10, box: [0, 0, 10, 10], color: null }, rgb, w, h)).toBeNull();
+    expect(contrastRatio(luminance([119, 119, 119]), luminance([136, 136, 136]))).toBeLessThan(1.5);
   });
 });

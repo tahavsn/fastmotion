@@ -17,6 +17,7 @@ import { Sorted } from "./scenes/Sorted.js";
 import { Numbers } from "./scenes/Numbers.js";
 import { Everyone } from "./scenes/Everyone.js";
 import { End } from "./scenes/End.js";
+import { ProductThumbnail } from "./thumbnail.js";
 
 const FPS = 30;
 const beats = beatsJson as BeatsData;
@@ -54,4 +55,6 @@ export default defineComposition({
   formats: ["landscape", "vertical"],
   audio: { src: trackUrl, beats, volume: 0.8 },
   component: Video,
+  // The product payoff (every tag landed, before the push-in), framed next to a short headline. See thumbnail.tsx.
+  thumbnails: { product: () => <ProductThumbnail video={Video} at={grid.beat(24)} /> },
 });

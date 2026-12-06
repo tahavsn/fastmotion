@@ -16,6 +16,10 @@ export interface CompositionMeta {
   height: number;
   format: string;
   audio?: AudioSettings;
+  /** Names of the composition's thumbnail variants. */
+  thumbnails: string[];
+  /** Set when the page shows a thumbnail: the frame to capture. */
+  thumbnail?: { name: string; frame: number };
 }
 
 export interface RenderOptions {
@@ -60,12 +64,12 @@ export interface RenderResult {
 export const defaultWorkers = () => Math.max(1, Math.min(6, Math.floor(os.cpus().length / 2)));
 
 /** Open a page for a format and wait until the composition is mounted in render mode. */
-async function openPage(browser: Browser, url: string, format: string | undefined, size?: { width: number; height: number }, density = 1) {
+async function openPage(browser: Browser, url: string, format: string | undefined, size?: { width: number; height: number }, density = 1, thumbnail?: string) {
   // density 2 renders every CSS pixel as 2×2 device pixels: same layout, twice the resolution.
   const page = await browser.newPage({ viewport: size ?? { width: 1920, height: 1080 }, deviceScaleFactor: density });
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  const q = new URLSearchParams({ render: "1", ...(format ? { format } : {}) });
+  const q = new URLSearchParams({ render: "1", ...(format ? { format } : {}), ...(thumbnail ? { thumbnail } : {}) });
   await page.goto(`${url}?${q}`);
   try {
     await page.waitForFunction(() => window.__fastmotion || window.__fastmotionError, null, { timeout: 60_000 });
@@ -177,6 +181,36 @@ export class Renderer {
     }
   }
 
+  /**
+   * Capture a thumbnail variant (see `thumbnails` in defineComposition) on its settled last
+   * frame, as PNG at the format's layout size.
+   */
+  async thumbnail(name: string, format?: string): Promise<{ png: Buffer; meta: CompositionMeta }> {
+    const probe = await this.formats();
+    const fname = format ?? probe.meta.format;
+    const size = probe.formats[fname];
+    if (!size) throw new Error(`Unknown format "${fname}". Available: ${Object.keys(probe.formats).join(", ")}`);
+    const { page, meta, capture, errors } = await openPage(this.browser, this.server.url, fname, size, 1, name);
+    try {
+      const png = await capture(meta.thumbnail!.frame, "png");
+      if (errors.length) throw new Error(`Error in thumbnail "${name}": ${errors.join("\n")}`);
+      return { png, meta };
+    } finally {
+      await page.close();
+    }
+  }
+
+  /** Screenshot a standalone HTML document (contact sheets, feed previews) as PNG. */
+  async screenshotHtml(html: string, viewport: { width: number; height: number }, density = 1): Promise<Buffer> {
+    const page = await this.browser.newPage({ viewport, deviceScaleFactor: density });
+    try {
+      await page.setContent(html, { waitUntil: "load" });
+      return await page.screenshot({ type: "png", fullPage: true });
+    } finally {
+      await page.close();
+    }
+  }
+
   async renderFormat(format: string, opts: Omit<RenderOptions, "entry" | "formats">): Promise<RenderResult> {
     const t0 = performance.now();
     const probe = await this.formats();
@@ -247,11 +281,13 @@ export class Renderer {
    * Seek to each frame and run `check` in the page (it must be self-contained: it's
    * serialized). Returns one result per frame, plus every sequence and cue the page saw.
    */
-  async inspect<A, R>(format: string, frames: number[], check: (arg: A) => R, arg: A): Promise<{ results: Array<{ frame: number; result: R }>; sequences: SequenceInfo[]; meta: CompositionMeta }> {
+  async inspect<A, R>(format: string, frames: number[], check: (arg: A) => R, arg: A, opts: { thumbnail?: string } = {}): Promise<{ results: Array<{ frame: number; result: R }>; sequences: SequenceInfo[]; meta: CompositionMeta }> {
     const probe = await this.formats();
     const size = probe.formats[format];
     if (!size) throw new Error(`Unknown format "${format}". Available: ${Object.keys(probe.formats).join(", ")}`);
-    const { page, meta, errors } = await openPage(this.browser, this.server.url, format, size);
+    const { page, meta, errors } = await openPage(this.browser, this.server.url, format, size, 1, opts.thumbnail);
+    // A thumbnail is checked on the frame it is captured on.
+    if (meta.thumbnail) frames = [meta.thumbnail.frame];
     try {
       // Check functions are serialized from Node; esbuild (tsx, vitest) may wrap named functions
       // in a __name() helper that doesn't exist in the page. A no-op shim makes them portable.

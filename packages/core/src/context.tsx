@@ -161,3 +161,22 @@ export function Sequence({ from = 0, duration, children, layout = "fill", style,
 export function Fill({ children, style }: { children?: ReactNode; style?: CSSProperties }) {
   return <div style={{ ...fill, ...style }}>{children}</div>;
 }
+
+/**
+ * Render children frozen at one moment of the video: `<At frame="8.2s"><Main /></At>`.
+ * `frame` is absolute (from the start of the whole video). Use it in a thumbnail to reuse a
+ * scene you already built (the product UI, a payoff) behind a big headline, or in the video
+ * for a freeze-frame. Thumbnail lint treats text inside it as part of the picture (product UI),
+ * not as the thumbnail's copy: it doesn't count toward the word limit or the text checks.
+ */
+export function At({ frame, children }: { frame: Time; children: ReactNode }) {
+  const { fps, durationInFrames } = useVideoConfig();
+  const f = toFrames(frame, fps);
+  if (f < 0 || f >= durationInFrames) throw new Error(`<At frame>: ${f} is outside the video (0..${durationInFrames - 1})`);
+  const value = useMemo(() => ({ absolute: f, offset: 0, duration: durationInFrames }), [f, durationInFrames]);
+  return (
+    <div data-fm-at="" style={{ display: "contents" }}>
+      <TimelineContext.Provider value={value}>{children}</TimelineContext.Provider>
+    </div>
+  );
+}

@@ -1,6 +1,6 @@
 /**
  * Preview studio served by `fastmotion dev`. It plays in real time, scrubs, steps frames and
- * switches formats.
+ * switches formats and thumbnail variants (a thumbnail opens on its settled last frame).
  *
  * Keys: Space play/pause · ←/→ one frame · Shift+←/→ one second · Home/End · L loop · M mute · 1/2/3 speed
  * Music plays in sync (sound effects are only in renders). Beat and bar ticks sit under the scrubber.
@@ -31,14 +31,25 @@ function Btn({ on, children, onClick, title }: { on?: boolean; children: ReactNo
   );
 }
 
-function readFrameFromUrl(max: number): number {
-  const f = Number(new URLSearchParams(location.search).get("f"));
-  return Number.isFinite(f) ? Math.min(Math.max(0, Math.round(f)), max - 1) : 0;
+function readFrameFromUrl(max: number, fallback: number): number {
+  const raw = new URLSearchParams(location.search).get("f");
+  const f = Number(raw);
+  return raw !== null && Number.isFinite(f) ? Math.min(Math.max(0, Math.round(f)), max - 1) : fallback;
 }
 
-export function Studio({ comp, config, renderStage }: { comp: Composition; config: VideoConfig; renderStage: (frame: number) => ReactNode }) {
+export interface StudioProps {
+  comp: Composition;
+  config: VideoConfig;
+  renderStage: (frame: number) => ReactNode;
+  /** Thumbnail variant names, shown as buttons next to the formats. */
+  thumbnails?: string[];
+  /** The variant on screen, if any. */
+  thumbnail?: string | null;
+}
+
+export function Studio({ comp, config, renderStage, thumbnails = [], thumbnail }: StudioProps) {
   const total = config.durationInFrames;
-  const [frame, setFrame] = useState(() => readFrameFromUrl(total));
+  const [frame, setFrame] = useState(() => readFrameFromUrl(total, thumbnail ? total - 1 : 0));
   const [playing, setPlaying] = useState(false);
   const [loop, setLoop] = useState(true);
   const [speed, setSpeed] = useState(1);
@@ -137,6 +148,13 @@ export function Studio({ comp, config, renderStage }: { comp: Composition; confi
     p.set("f", String(frame));
     location.search = `?${p}`;
   };
+  const switchView = (name: string | null) => {
+    const p = new URLSearchParams(location.search);
+    if (name) p.set("thumbnail", name);
+    else p.delete("thumbnail");
+    p.delete("f");
+    location.search = `?${p}`;
+  };
 
   const grid = comp.audio?.beats ? beatGrid(comp.audio.beats, config.fps, audioOffset) : null;
   const ticks: Array<{ f: number; bar: boolean }> = [];
@@ -198,6 +216,19 @@ export function Studio({ comp, config, renderStage }: { comp: Composition; confi
               {name}
             </Btn>
           ))}
+          {thumbnails.length > 0 && (
+            <>
+              <span style={{ width: 12 }} />
+              <Btn on={!thumbnail} onClick={() => switchView(null)} title="The video">
+                video
+              </Btn>
+              {thumbnails.map((name) => (
+                <Btn key={name} on={name === thumbnail} onClick={() => switchView(name)} title={`Thumbnail "${name}"`}>
+                  ▣ {name}
+                </Btn>
+              ))}
+            </>
+          )}
           <span style={{ color: ui.dim, marginLeft: 8 }}>{comp.id}</span>
         </div>
       </div>

@@ -2,6 +2,7 @@ import {
   defineComposition,
   Sequence,
   Fill,
+  At,
   useFrame,
   useVideoConfig,
   useFormat,
@@ -91,10 +92,34 @@ function Hello() {
   );
 }
 
+/**
+ * Thumbnail: the video's last moment (the card), pushed in and shifted aside, with a headline
+ * of three words on a dark scrim. The 9:16 cover stacks them instead.
+ */
+function Thumbnail() {
+  const { unit, isVertical } = useFormat();
+  return (
+    <>
+      <Fill style={{ transform: isVertical ? "translateY(16%) scale(1.15)" : "translateX(24%) scale(1.55)" }}>
+        <At frame="2.9s">
+          <Hello />
+        </At>
+      </Fill>
+      <Fill style={{ background: isVertical ? "linear-gradient(180deg, rgba(8,8,12,0.9) 25%, transparent 55%)" : "linear-gradient(90deg, rgba(8,8,12,0.92) 30%, transparent 62%)" }} />
+      <Fill style={{ display: "flex", alignItems: isVertical ? "flex-start" : "center", padding: isVertical ? `${unit * 0.42}px ${unit * 0.08}px` : `0 ${unit * 0.08}px` }}>
+        <div style={{ fontFamily: font, fontWeight: 800, fontSize: unit * 0.15, lineHeight: 0.95, letterSpacing: "-0.04em", color: "#fff", maxWidth: isVertical ? "100%" : "50%" }}>
+          Motion as <span style={{ color: "#ff7a18" }}>code</span>
+        </div>
+      </Fill>
+    </>
+  );
+}
+
 export default defineComposition({
   id: "hello",
   fps: 30,
   duration: 3,
   formats: ["landscape", "vertical"],
   component: Hello,
+  thumbnails: { card: Thumbnail },
 });

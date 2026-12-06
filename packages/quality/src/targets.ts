@@ -38,4 +38,33 @@ export const targets = {
   beatTolerance: 1,
 } as const;
 
+/**
+ * Thumbnail targets. PROVISIONAL: set from how thumbnails are seen (a 168px-wide sidebar tile,
+ * a ~360px mobile feed card, the duration badge in the bottom-right corner, 3:4 profile grids),
+ * not yet calibrated on a measured reference set like the pacing targets above. Sizes are
+ * fractions of the short side (1080 in the built-in formats).
+ */
+export const thumbnailTargets = {
+  /** The largest text (the headline) below this is a warning: ≈108px at 1080, ≈9px in a 168px tile. */
+  headlineWarn: 0.1,
+  /** ...and below this an error: ≈76px at 1080, ≈6px in a 168px tile (unreadable). */
+  headlineError: 0.07,
+  /** Any other visible text below this is a warning. */
+  textMin: 0.05,
+  /** More visible words than this is a warning. */
+  maxWords: 6,
+  /** The duration badge zone in 16:9: this fraction of the width from the right... */
+  badgeWidth: 0.2,
+  /** ...and of the height from the bottom. */
+  badgeHeight: 0.18,
+  /** 9:16 covers are cropped to this aspect (width / height), centered, in profile grids. */
+  coverCrop: 3 / 4,
+  /** WCAG contrast of text against what's behind it: below this is a warning... */
+  contrastWarn: 4.5,
+  /** ...and below this an error. */
+  contrastError: 3,
+  /** YouTube's upload limit for a custom thumbnail. */
+  maxBytes: 2 * 1024 * 1024,
+} as const;
+
 export type Targets = typeof targets;
