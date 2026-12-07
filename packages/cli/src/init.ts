@@ -9,6 +9,7 @@ import { cp, mkdir, readFile, readdir, rename, stat, writeFile } from "node:fs/p
 import { existsSync } from "node:fs";
 import { demoTrack, encodeWav, toMono } from "@fastmotion/audio";
 import { runEncode } from "./encode.js";
+import { addCredits, BUNDLED_CREDITS } from "./sounds.js";
 
 const pkgRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const templatesDir = path.join(pkgRoot, "templates");
@@ -76,6 +77,7 @@ export async function init({ dir, template = "launch", local, bpm = 120 }: InitO
   const data = { bpm, beats, downbeats: beats.filter((_, i) => i % 4 === 0), duration: Math.round((mono.length / track.sampleRate) * 1e4) / 1e4 };
   await writeFile(path.join(assets, "track.beats.json"), JSON.stringify(data, null, 2) + "\n");
 
+  await addCredits(target, BUNDLED_CREDITS);
   await installSkill(target);
   return { dir: target, template };
 }

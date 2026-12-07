@@ -9,6 +9,7 @@ import { detectBeats, decode, mix, writeWav, demoTrack, encodeWav, metronome, en
 import { analyzeVideo, lintComposition, reviewComposition, exportThumbnails, targets, type Issue } from "@fastmotion/quality";
 import { runEncode } from "./encode.js";
 import { init, installSkill, listTemplates } from "./init.js";
+import { searchAudio, audioById, downloadAudio, addCredits, openverseCredit, makeSound, slug, EARSHOT_CREDIT } from "./sounds.js";
 
 const HELP = `fastmotion — fast, smooth product motion videos
 
@@ -42,6 +43,10 @@ Audio
   fastmotion beats <audio> [options]     Detect tempo, beats and downbeats → JSON
   fastmotion envelope <audio> [--fps 30] Per-frame loudness of a clip → JSON (drive an orb or waveform from a voice)
   fastmotion demo-track <out.m4a>        Write a placeholder beat (--bpm 120, --bars 16)
+  fastmotion find-audio <query> [--sfx]  Search Openverse for openly licensed music (or --sfx sound effects)
+  fastmotion get-audio <id>              Download an Openverse work → assets/, credit it in CREDITS.md
+                                         (music: also detects its beats)
+  fastmotion make-sound "<description>"  Render a sound effect with earshot → assets/sfx/, prints the cue setup
 
 Render options:
   -f, --format <name>    Format to render (repeatable). Default: all
@@ -86,6 +91,16 @@ Thumbnail options:
   -o, --out <dir>        Output folder (default out/thumbnails)
       --frame <n>        No thumbnails defined: use this video frame (default: the last, the end card)
       --json             Machine-readable output
+
+Find / get / make audio options:
+      --sfx              find-audio: sound effects instead of music
+      --license <list>   find-audio: Openverse licences (default cc0,pdm,by: no NC, ND or SA)
+      --count <n>        find-audio: results (default 10)
+      --json             find-audio: machine-readable output
+  -o, --out <path>       get-audio: folder (default assets/music or assets/sfx); make-sound: file
+                         (default assets/sfx/<name>.wav)
+  -n, --name <name>      get-audio / make-sound: file name, and make-sound's cue name
+      --dur <sec>        make-sound: length (beds, risers); other earshot options after --
 
 Still options:
       --frame <n>        Frame number (default 0)
@@ -156,6 +171,10 @@ async function main() {
       from: { type: "string" },
       assets: { type: "string", multiple: true },
       accept: { type: "boolean" },
+      sfx: { type: "boolean" },
+      license: { type: "string" },
+      count: { type: "string" },
+      dur: { type: "string" },
     },
   });
   if (command === "skill") {
@@ -196,7 +215,7 @@ async function main() {
   }
 
   const entry = positionals[0];
-  if (!entry) fail(`missing ${command === "beats" ? "<audio>" : command === "demo-track" ? "<out file>" : command === "analyze" ? "<video>" : command === "scan" || command === "link" ? "<repo>" : "<entry>"}. Run "fastmotion help".`);
+  if (!entry) fail(`missing ${command === "beats" ? "<audio>" : command === "demo-track" ? "<out file>" : command === "analyze" ? "<video>" : command === "scan" || command === "link" ? "<repo>" : command === "find-audio" ? "<query>" : command === "get-audio" ? "<openverse id>" : command === "make-sound" ? '"<description>"' : "<entry>"}. Run "fastmotion help".`);
 
   switch (command) {
     case "scan": {
@@ -324,6 +343,58 @@ async function main() {
       const out = path.resolve(entry);
       await runEncode(encodeWav(demoTrack({ bpm, bars })), out);
       console.log(`✓ ${path.relative(process.cwd(), out)}  ${bpm} BPM · ${bars} bars (synthesized placeholder: use a real track for real videos)`);
+      return;
+    }
+
+    case "find-audio": {
+      const hits = await searchAudio(positionals.join(" "), { kind: values.sfx ? "sfx" : "music", license: values.license, count: Number(values.count ?? 10) });
+      if (values.json) {
+        console.log(JSON.stringify(hits, null, 2));
+        return;
+      }
+      if (!hits.length) console.log("No results. Try broader words, or --license cc0,pdm,by,by-sa.");
+      for (const h of hits) {
+        const len = h.duration === null ? "?" : h.duration < 60 ? `${h.duration.toFixed(1)}s` : `${Math.floor(h.duration / 60)}:${String(Math.round(h.duration % 60)).padStart(2, "0")}`;
+        console.log(`${h.id}  ${len.padStart(5)}  ${(h.license.toUpperCase() + " " + h.licenseVersion).padEnd(10)} "${h.title}" by ${h.creator} (${h.source})`);
+        if (h.tags.length) console.log(`${" ".repeat(38)}${h.tags.slice(0, 8).join(", ")}`);
+      }
+      if (hits.length) console.log(`\nListen on the source page (${hits[0]!.landingUrl}), then: fastmotion get-audio <id>`);
+      return;
+    }
+
+    case "get-audio": {
+      const hit = await audioById(entry);
+      // Openverse's category when the provider gives one; else anything under 30 s is an effect.
+      const music = !values.sfx && (hit.category ? hit.category === "music" : !(hit.duration !== null && hit.duration < 30));
+      const dir = path.resolve(values.out ?? (music ? "assets/music" : "assets/sfx"));
+      const file = await downloadAudio(hit, dir, values.name?.[0]);
+      const rel = path.relative(process.cwd(), file);
+      await addCredits(process.cwd(), [openverseCredit(hit, rel)]);
+      console.log(`✓ ${rel}  "${hit.title}" by ${hit.creator} · ${hit.license.toUpperCase()} ${hit.licenseVersion}`);
+      console.log(`✓ CREDITS.md  credit: ${hit.attribution}`);
+      if (music) {
+        const res = await detectBeats(file);
+        const out = file.replace(/\.[^.]+$/, "") + ".beats.json";
+        await writeFile(out, JSON.stringify(res, null, 2) + "\n");
+        console.log(`✓ ${path.relative(process.cwd(), out)}  ${res.bpm} BPM · ${res.beats.length} beats · ${res.downbeats.length} bars`);
+      }
+      return;
+    }
+
+    case "make-sound": {
+      // Arguments after "--" go to earshot as they are.
+      const passthrough = rest.includes("--") ? rest.slice(rest.indexOf("--") + 1) : [];
+      const description = positionals.slice(0, positionals.length - passthrough.length).join(" ");
+      const name = values.name?.[0] ?? slug(description, 24);
+      const file = path.resolve(values.out ?? path.join("assets/sfx", `${name}.wav`));
+      await mkdir(path.dirname(file), { recursive: true });
+      const made = makeSound(description, file, [...(values.dur ? ["--dur", values.dur] : []), ...passthrough]);
+      await addCredits(process.cwd(), [EARSHOT_CREDIT]);
+      const rel = path.relative(process.cwd(), file);
+      console.log(made.report);
+      console.log(`\n✓ ${rel}  ${made.design} · ${made.duration.toFixed(2)}s · peak at ${made.peak.toFixed(2)}s`);
+      console.log(`Add it to the composition, then cue("${name}", frame) lands its peak on that frame:`);
+      console.log(`  audio: { sfx: { sounds: { "${name}": { src: new URL("./${rel.split(path.sep).join("/")}", import.meta.url).href, sync: ${made.peak.toFixed(2)} } } } }`);
       return;
     }
 

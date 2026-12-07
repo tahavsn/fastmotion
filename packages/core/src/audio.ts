@@ -29,8 +29,21 @@ export interface BeatsData {
 export interface SfxSettings {
   /** Master SFX volume (0–1). Default 0.7. */
   volume?: number;
-  /** Override or add sounds: { click: new URL("./click.wav", import.meta.url).href }. Custom sounds play from their first sample. */
-  sounds?: Record<string, string>;
+  /**
+   * Override or add sounds: { click: new URL("./click.wav", import.meta.url).href }. A plain URL
+   * plays from its first sample. Give `{ src, sync }` to start it early by `sync` seconds, so the
+   * cue frame lands on that moment of the file (its hit or peak): `fastmotion make-sound` prints
+   * this for the sounds it makes.
+   */
+  sounds?: Record<string, string | CustomSound>;
+}
+
+/** A custom sound with its sync point. */
+export interface CustomSound {
+  /** File URL: new URL("./assets/sfx/thump.wav", import.meta.url).href. */
+  src: string;
+  /** Second in the file that should land on the cue's frame (its hit or peak). Default 0. */
+  sync?: number;
 }
 
 export interface AudioSettings {

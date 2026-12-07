@@ -57,8 +57,9 @@ export async function buildSoundtrack({ audio, cues, fps, range, total, serverUr
   }
 
   const sounds: Record<string, Sound> = {};
-  for (const [name, src] of Object.entries(sfx.sounds ?? {})) {
-    sounds[name] = await decode(await fetchAsset(src, serverUrl, tmp, `sfx-${name}`));
+  for (const [name, def] of Object.entries(sfx.sounds ?? {})) {
+    const { src, sync } = typeof def === "string" ? { src: def, sync: 0 } : def;
+    sounds[name] = { ...(await decode(await fetchAsset(src, serverUrl, tmp, `sfx-${name}`))), sync: sync ?? 0 };
   }
   const voices: Record<string, Sound> = {};
   for (const [name, src] of Object.entries(audio?.voice?.sounds ?? {})) {

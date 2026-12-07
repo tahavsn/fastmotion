@@ -71,9 +71,9 @@ Show the user the storyboard table, then get approval or apply their changes.
 
 ### Step 4: Music and beats
 
-Use the user's track or the placeholder. With a real track:
+Use the user's track, an openly licensed track from Openverse, or the placeholder. With a real track:
 
-1. Copy it to `assets/`.
+1. Copy it to `assets/`. No track of their own? `npx fastmotion find-audio "<mood, genre, tempo>"`, pick one (tell the user its title, creator, licence and source page so they can listen), then `npx fastmotion get-audio <id>`: it downloads to `assets/music/`, detects the beats and adds the credit to `CREDITS.md`.
 2. Run `npx fastmotion beats assets/<track> --check`. It writes `<track>.beats.json` and prints the BPM.
 3. Point `composition.tsx` at the track and its beats file.
 
@@ -129,7 +129,7 @@ npx fastmotion thumbnail composition.tsx  # JPEGs ≤ 2 MB + lint + out/thumbnai
 npx fastmotion render composition.tsx     # final: 4K masters (2× density), every format, music + SFX → out/, thumbnails → out/thumbnails/
 ```
 
-Tell the user where the files are (videos and thumbnails) and how long the video runs. Give the one-line story. List what you assumed and what they might change, such as swapping the placeholder music (`npx fastmotion beats`) or re-timing a scene in `composition.tsx`. Offer `npx fastmotion dev composition.tsx` for live preview.
+Tell the user where the files are (videos and thumbnails) and how long the video runs. If `CREDITS.md` lists any third-party music or sound, give them its lines to paste into the video's description (CC BY works require it). Give the one-line story. List what you assumed and what they might change, such as swapping the placeholder music (`npx fastmotion beats`) or re-timing a scene in `composition.tsx`. Offer `npx fastmotion dev composition.tsx` for live preview.
 
 ## When the product changes
 
@@ -162,6 +162,7 @@ thumbnail.tsx       thumbnail / cover variants (Step 7)
 scenes/*.tsx        one scene per file, one idea per scene
 ui/*.tsx            rebuilt product UI, wrapped in <Anchor> where targeted
 assets/             music + beats JSON, logo, screenshots (assets/brand/ from init --from)
+CREDITS.md          every third-party work the video uses, with its licence (get-audio and make-sound add to it)
 source.md           what the product's repo contains (init --from / link); source-changes.md after sync
 out/                renders, review report, strips (gitignored)
 ```
@@ -183,6 +184,9 @@ out/                renders, review report, strips (gitignored)
 | `npx fastmotion sync [--accept]` | What changed in the linked product since the video → source-changes.md |
 | `npx fastmotion beats <audio> [--check]` | Tempo, beats and downbeats → JSON |
 | `npx fastmotion envelope <audio>` | Per-frame loudness of a voice clip → JSON, to drive an orb or waveform |
+| `npx fastmotion find-audio "<words>" [--sfx]` | Search Openverse for openly licensed music (or sound effects) a video can use |
+| `npx fastmotion get-audio <id>` | Download an Openverse work to `assets/`, credit it in `CREDITS.md`; music also gets its beats |
+| `npx fastmotion make-sound "<description>" [--name x] [--dur s]` | Render a sound effect with earshot → `assets/sfx/`; prints the `audio.sfx.sounds` entry with its sync point |
 | `npx fastmotion analyze <video.mp4> --sheets <dir>` | Measure any video's pacing, e.g. a reference the user likes |
 | `npx fastmotion doctor [--fix]` | Check Node, ffmpeg, Chromium; `--fix` installs Chromium |
 

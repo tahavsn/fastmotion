@@ -4,7 +4,22 @@
 
 - **Tempo** sets the cutting rhythm. 110–128 BPM suits most launches (one beat ≈ 0.5s, so cuts every 2–3 beats feel brisk). 85–100 BPM feels calm and premium. Above 140, cut on every other beat.
 - **Shape:** a track that builds, with a clear downbeat. Avoid long ambient intros. If the energy starts late, use `audio.offset` to start later in the track.
-- **Rights:** use music the user owns or has licensed. fastmotion bundles no music. `npx fastmotion demo-track assets/track.m4a --bpm 120 --bars 16` makes a synthesized placeholder beat for drafts. Tell the user it's a placeholder.
+- **Rights:** use music the user owns or has licensed, or openly licensed music from Openverse (below). fastmotion bundles no music. `npx fastmotion demo-track assets/track.m4a --bpm 120 --bars 16` makes a synthesized placeholder beat for drafts. Tell the user it's a placeholder.
+
+### Openly licensed music (Openverse)
+
+[Openverse](https://openverse.org) searches openly licensed audio from Freesound, Jamendo, Wikimedia Commons and others. fastmotion searches it for licences a video can use with no strings beyond credit: CC0, public domain and CC BY. Non-commercial (NC), no-derivatives (ND) and share-alike (SA) works are left out, because a cut, mixed launch video is a commercial derivative.
+
+```bash
+npx fastmotion find-audio "upbeat electronic 120 bpm"        # id, length, licence, title, creator, tags
+npx fastmotion get-audio <id>                                # → assets/music/<title>.mp3 + .beats.json + CREDITS.md
+npx fastmotion get-audio <id> --name launch                  # → assets/music/launch.mp3
+```
+
+- Search with mood, genre and tempo words ("calm piano", "lofi 90 bpm", "corporate uplifting"). Many hits are loops of 30–60 s, fine for a short social cut; for 30 s and up, check the length column.
+- You can't hear it. Give the user the top 2–3 picks with their source pages and let them choose, or say which one you picked and why.
+- `get-audio` detects the beats; run `npx fastmotion beats <file> --check` if the grid sounds off.
+- **Credit is required for CC BY and always given.** Every download is added to `CREDITS.md` (title, creator, licence, source, via Openverse). At hand-off, give the user those lines for the video's description.
 
 ## Beats
 
@@ -38,7 +53,27 @@ defineComposition({
 
 ## Sound effects
 
-fastmotion bundles 320 sound effects ([SFX Kit](https://github.com/wyzowl/sfx-kit), CC0: free for any use, no credit needed). `references/sounds.md` lists every one with what it's for and what to avoid.
+fastmotion bundles 320 sound effects ([SFX Kit](https://github.com/wyzowl/sfx-kit) by Wyzowl, CC0). `references/sounds.md` lists every one with what it's for and what to avoid. Use them first. When none of them is the sound a moment needs (a card landing on wood, a camera shutter, footsteps, rain), make one or find one:
+
+```bash
+npx fastmotion make-sound "a soft thump when a card lands" --name land   # earshot renders it → assets/sfx/land.wav
+npx fastmotion make-sound "a breath of air rising" --name rise --dur 2
+npx fastmotion find-audio "paper slide" --sfx                            # or a real recording from Openverse
+npx fastmotion get-audio <id> --name paper                               # → assets/sfx/paper.mp3
+```
+
+- **`make-sound`** runs [earshot](https://github.com/Leonxlnx/earshot) (MIT, by Leonxlnx): it reads the words, picks the best of its 922 sound designs (most learned from public-domain recordings) and renders a new take in code. It prints the design it chose, alternatives and the words it didn't follow; ask again with other words ("softer", "drier", "heavier") rather than guessing ids. It needs Python and [uv](https://docs.astral.sh/uv/) (or `pip install earshot`); the first run takes about 30 s to set up.
+- Name the thing and the job first ("a door falling shut when the panel appears"), then feelings and material. earshot's film sounds are small real actions, not instruments: they suit the low, soft sound design premium films use.
+- It prints the line to register the sound, with its **sync point** (the peak), so `cue("land", frame)` lands the thump on that frame:
+
+```tsx
+audio: { sfx: { sounds: {
+  land: { src: new URL("./assets/sfx/land.wav", import.meta.url).href, sync: 0.01 },
+} } },
+```
+
+- A downloaded recording plays from its first sample unless you give it a `sync` (the second of its hit). Trim long recordings with ffmpeg first.
+- Both commands add the credit to `CREDITS.md`.
 
 ### How premium films use sound
 
@@ -102,7 +137,7 @@ cue("lena", beat(15.5));
 
 - **Mute one:** pass `sfx={false}` to the component (on a transition: `<Series.Transition sfx={false} />`, or `sfx="pop"` to change its sound).
 - **Mute all:** `audio: { sfx: false }` (voice clips still play). **Level:** `audio: { sfx: { volume: 0.5 } }` (default 0.7).
-- **Your own sound:** `audio: { sfx: { sounds: { click: new URL("./assets/click.wav", import.meta.url).href } } }`. This overrides the library sound with that name, or adds a new name. Custom files play from their first sample.
+- **Your own sound:** `audio: { sfx: { sounds: { click: new URL("./assets/click.wav", import.meta.url).href } } }`. This overrides the library sound with that name, or adds a new name. A plain URL plays from its first sample; `{ src, sync: 0.12 }` starts it 0.12 s early so that moment lands on the cue frame.
 - The mix ducks the music about 3 dB under effects (about 12 dB under voice) and fades it out over the last `fadeOut` seconds.
 - **Balance:** effects should be heard. If a busy track buries them, lower `audio.volume` (try 0.35–0.5) rather than raising each cue; mastering brings the overall level back.
 - **Loudness:** the final mix is mastered to −14 LUFS (the usual web and social target) with a −3 dBFS limiter, so videos aren't quiet next to others. Set `audio.loudness` to another LUFS value, or `false` to skip mastering.

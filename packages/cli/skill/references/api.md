@@ -498,7 +498,18 @@ interface AudioSettings {
 ```ts
 interface SfxSettings {
   volume?: number; // Master SFX volume (0–1). Default 0.7.
-  sounds?: Record<string, string>; // Override or add sounds: { click: new URL("./click.wav", import.meta.url).href }. Custom sounds play from their first sample.
+  sounds?: Record<string, string | CustomSound>; // Override or add sounds: { click: new URL("./click.wav", import.meta.url).href }. A plain URL
+}
+```
+
+#### type `CustomSound`
+
+A custom sound with its sync point.
+
+```ts
+interface CustomSound {
+  src: string; // File URL: new URL("./assets/sfx/thump.wav", import.meta.url).href.
+  sync?: number; // Second in the file that should land on the cue's frame (its hit or peak). Default 0.
 }
 ```
 

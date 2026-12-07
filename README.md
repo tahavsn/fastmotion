@@ -169,6 +169,9 @@ In any text prop, `*word*` colors that word with the scene accent.
 fastmotion beats track.mp3            # → track.beats.json (tempo, beats, downbeats)
 fastmotion beats track.mp3 --check    # also writes track.beats-check.wav with a click on every beat
 fastmotion demo-track track.m4a --bpm 118 --bars 8   # synthesized placeholder beat
+fastmotion find-audio "upbeat electronic"             # openly licensed music on Openverse (--sfx: sound effects)
+fastmotion get-audio <id>                             # → assets/music/ + beats + a line in CREDITS.md
+fastmotion make-sound "a soft thump when a card lands" --name land   # earshot renders it → assets/sfx/land.wav
 ```
 
 ```tsx
@@ -200,7 +203,9 @@ defineComposition({
 
 **Sound effects come with the components.** The cursor clicks, the typewriter plays keystrokes, toasts pop, checks tick, scatter items pop and whoosh on the gather, confetti chimes, and push, whip, zoom and reveal transitions get a swish or whoosh. Every component takes `sfx={false}`; `audio.sfx: false` mutes them all. For your own components, `const cue = useCue(); cue("pop", frame)`.
 
-fastmotion bundles 320 sound effects from [SFX Kit by Wyzowl](https://github.com/wyzowl/sfx-kit) (CC0: free for any use, no credit needed). Kit components cue them for you (clicks, typing, pops, transitions), and `useCue()` plays any of them by id or short name (`riser`, `boom`, `shimmer`, `sting` …). A cue marks the moment the sound should land; each sound starts early by its sync point, so a riser builds into the reveal. Voice clips (`audio.voice`) get their own bus: the music dips about 12 dB while someone speaks, and `fastmotion envelope` turns a clip into per-frame levels to animate an orb or waveform with it. The mix ducks the music under sound effects, fades it out at the end, and soft-limits the result. `--no-audio` skips the soundtrack.
+fastmotion bundles 320 sound effects from [SFX Kit by Wyzowl](https://github.com/wyzowl/sfx-kit) (CC0). Kit components cue them for you (clicks, typing, pops, transitions), and `useCue()` plays any of them by id or short name (`riser`, `boom`, `shimmer`, `sting` …). A cue marks the moment the sound should land; each sound starts early by its sync point, so a riser builds into the reveal. Voice clips (`audio.voice`) get their own bus: the music dips about 12 dB while someone speaks, and `fastmotion envelope` turns a clip into per-frame levels to animate an orb or waveform with it. The mix ducks the music under sound effects, fades it out at the end, and soft-limits the result. `--no-audio` skips the soundtrack.
+
+**Music and sounds from outside.** `find-audio` and `get-audio` search and download from [Openverse](https://openverse.org), limited to licences a video can use with credit alone (CC0, public domain, CC BY). `make-sound` renders a sound effect the library lacks with [earshot](https://github.com/Leonxlnx/earshot) (needs Python and [uv](https://docs.astral.sh/uv/)), and prints its `audio.sfx.sounds` entry with a sync point at its peak: `{ src, sync }`. Each project keeps a `CREDITS.md`; both commands add what they bring in, so the credits for the video's description are ready at hand-off.
 
 ## Quality loop: lint, review, analyze
 
@@ -296,6 +301,27 @@ Presets: `fade`, `up`, `down`, `left`, `right`, `pop`, `blur`, `scale`, `rise`.
 | `@fastmotion/renderer` | Vite + headless Chromium capture via CDP → ffmpeg (BT.709), parallel workers |
 | `fastmotion` | CLI: `dev`, `render`, `still`, `thumbnail`, `beats`, `demo-track`, `lint`, `review`, `analyze` |
 
+## Credits
+
+fastmotion is built on the work of others. Thank you.
+
+**Bundled**
+
+- Sound effects: [SFX Kit](https://github.com/wyzowl/sfx-kit) by Wyzowl, CC0 1.0.
+- Typefaces, all under the [SIL Open Font License 1.1](https://openfontlicense.org), packaged by [Fontsource](https://fontsource.org): Bricolage Grotesque (Mathieu Triay), DM Sans (Colophon Foundry), Figtree (Erik Kennedy), Geist and Geist Mono (Vercel), Inter (Rasmus Andersson), Instrument Sans and Instrument Serif (Instrument), JetBrains Mono (JetBrains), Manrope (Mikhail Sharanda), Outfit (Rodrigo Fuenzalida), Plus Jakarta Sans (Tokotype), Space Grotesk (Florian Karsten).
+
+**Services and tools fastmotion calls**
+
+- [Openverse](https://openverse.org) (WordPress Foundation) for searching openly licensed music and sound effects. Each work keeps its creator's licence; `get-audio` records it in the project's `CREDITS.md`.
+- [earshot](https://github.com/Leonxlnx/earshot) by Leonxlnx (MIT) for `make-sound`. It is run on demand, not bundled, and renders from public-domain recordings credited in its own repository.
+- [FFmpeg](https://ffmpeg.org) (LGPL/GPL) for decoding, mixing and encoding, run as an external program.
+- [Chromium](https://www.chromium.org) via [Playwright](https://playwright.dev) (Apache-2.0) for frame capture.
+
+**Libraries**
+
+- [React](https://react.dev) and React DOM (MIT), [Vite](https://vite.dev) and [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react) (MIT), [Playwright](https://playwright.dev) (Apache-2.0), [@clack/prompts](https://github.com/bombshell-dev/clack) (MIT), [tsx](https://tsx.is) (MIT).
+- Development: [TypeScript](https://www.typescriptlang.org) (Apache-2.0), [Vitest](https://vitest.dev) (MIT), [pnpm](https://pnpm.io) (MIT), [Release Please](https://github.com/googleapis/release-please) (Apache-2.0).
+
 ## License
 
-MIT. Bundled fonts are under the SIL Open Font License. Bundled sound effects (SFX Kit by Wyzowl) are CC0.
+MIT. Bundled fonts are under the SIL Open Font License. Bundled sound effects (SFX Kit by Wyzowl) are CC0. See [Credits](#credits).
