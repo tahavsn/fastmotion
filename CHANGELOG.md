@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/tahavsn/fastmotion/compare/v0.5.0...v0.6.0) (2026-12-07)
+
+
+### Features
+
+* openly licensed music and sounds from Openverse, sound effects from earshot, credits ([d809aec](https://github.com/tahavsn/fastmotion/commit/d809aeca4be890130947fc9d3c965d284238452a))
+
 ## [0.5.0](https://github.com/tahavsn/fastmotion/compare/v0.4.0...v0.5.0) (2026-12-06)
 
 
