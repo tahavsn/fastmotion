@@ -1,6 +1,6 @@
 {
   "name": "@fastmotion/core",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Deterministic, frame-driven timeline, springs, formats and beat grid for fastmotion videos.",
   "keywords": [
     "animation",
