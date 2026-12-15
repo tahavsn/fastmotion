@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/tahavsn/fastmotion/compare/v0.6.0...v0.7.0) (2026-12-15)
+
+
+### Features
+
+* add shared element transitions, curved camera moves, kinetic type and framing checks ([6cf0526](https://github.com/tahavsn/fastmotion/commit/6cf052683f28e75911a149aed1656037ea4445c4))
+
 ## [0.6.0](https://github.com/tahavsn/fastmotion/compare/v0.5.0...v0.6.0) (2026-12-07)
 
 
