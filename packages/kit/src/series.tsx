@@ -20,10 +20,11 @@
  * Inside a scene, useFrame() starts at 0 when the scene starts (including its incoming
  * transition), so scenes are written and previewed in isolation.
  */
-import { Children, createContext, isValidElement, useContext, type CSSProperties, type ReactElement, type ReactNode } from "react";
+import { matchBoxes } from "./shared.js";
+import { useLayoutEffect, useRef, Children, createContext, isValidElement, useContext, type CSSProperties, type ReactElement, type ReactNode } from "react";
 import { Sequence, useFrame, useVideoConfig, useBeats, toFrames, interpolate, Easing, useCue, type Time, type EasingFn, type SfxName, type BeatGrid } from "@fastmotion/core";
 
-export type TransitionKind = "cut" | "crossfade" | "blurScale" | "push" | "pushUp" | "whip" | "zoom" | "reveal";
+export type TransitionKind = "shared" | "cut" | "crossfade" | "blurScale" | "push" | "pushUp" | "whip" | "zoom" | "reveal";
 
 interface SceneProps {
   /** Length of the scene. Use this or `beats`. */
@@ -119,6 +120,7 @@ function transitionStyle(kind: TransitionKind, p: number, dir: "in" | "out", t: 
   switch (kind) {
     case "cut":
       return {};
+    case "shared":
     case "crossfade":
       return dir === "in" ? { opacity: q } : {};
     case "blurScale":
@@ -170,7 +172,7 @@ export function useSceneBeats(): (k: number) => number {
   };
 }
 
-function SceneWrap({ plan }: { plan: Plan }) {
+function SceneWrap({ plan, index }: { plan: Plan; index: number }) {
   const frame = useFrame();
   const cue = useCue();
   if (plan.enter) {
@@ -202,7 +204,7 @@ function SceneWrap({ plan }: { plan: Plan }) {
   return (
     <SceneStart.Provider value={plan.start}>
       {wipe}
-      <div style={{ position: "absolute", inset: 0, overflow: "hidden", ...plan.props.style, ...style }}>{plan.props.children}</div>
+      <div data-fm-scene={index} style={{ position: "absolute", inset: 0, overflow: "hidden", ...plan.props.style, ...style }}>{plan.props.children}</div>
     </SceneStart.Provider>
   );
 }
@@ -212,14 +214,27 @@ export function Series({ children }: { children: ReactNode }) {
   const { fps } = useVideoConfig();
   const grid = useBeats();
   const { scenes } = planSeries(children, fps, grid);
+  const frame = useFrame();
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const i = scenes.findIndex(s => s.enter?.t.kind === "shared" && frame >= s.start && frame < s.start + s.enter.len);
+    if (i < 1 || !root.current) return;
+    const scene = scenes[i]!;
+    const enter = scene.enter!;
+    const layers = Array.from(root.current.querySelectorAll<HTMLElement>("[data-fm-scene]"))
+      .filter(el => el.closest("[data-fm-series]") === root.current);
+    const layer = (n: number) => layers.find(el => el.dataset.fmScene === String(n));
+    const a = layer(i - 1), b = layer(i);
+    if (a && b) return matchBoxes(a, b, (enter.t.easing ?? Easing.inOut)((frame - scene.start) / enter.len));
+  });
   return (
-    <>
+    <div ref={root} data-fm-series="" style={{ display: "contents" }}>
       {scenes.map((s, i) => (
         <Sequence key={i} from={s.start} duration={s.length} name={s.props.name ?? `scene ${i + 1}`} kind="scene" style={{ zIndex: i }}>
-          <SceneWrap plan={s} />
+          <SceneWrap plan={s} index={i} />
         </Sequence>
       ))}
-    </>
+    </div>
   );
 }
 

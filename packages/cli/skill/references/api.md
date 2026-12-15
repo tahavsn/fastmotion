@@ -921,11 +921,12 @@ Moves over its children like a camera: each key starts a move at `at` toward `fo
 
 #### `<Anchor>`
 
-Marks an element the camera or cursor can target by id.
+Marks an element the camera or cursor can target by id. Set protect to lint the entire box for cropping, including during zooms.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `id` | `string` |  |  |
+| `protect?` | `boolean` |  |  |
 | `children?` | `ReactNode` |  |  |
 | `style?` | `CSSProperties` |  |  |
 | `inline?` | `boolean` |  |  |
@@ -963,6 +964,8 @@ interface CameraKey {
   dx?: number; // Fraction of the anchor's size to offset the focus point, e.g. { dx: 0.3 }.
   dy?: number;
   fit?: number; // Zoom so the anchor fills this fraction of the screen's width (overrides zoom).
+  arc?: number; // Bend the path perpendicular to travel. 0.15 bows by 15% of the distance at halfway.
+  safeInset?: number; // Limit zoom to keep the focused box inside both axes at rest, before tilt. Fraction per edge, 0 to <0.5.
   duration?: Time;
   easing?: EasingFn;
   x?: number; // World point at screen center. Default: center of the stage.
@@ -1451,7 +1454,7 @@ useSceneBeats() => (k: number) => number
 #### type `TransitionKind`
 
 ```ts
-export type TransitionKind = "cut" | "crossfade" | "blurScale" | "push" | "pushUp" | "whip" | "zoom" | "reveal";
+export type TransitionKind = "shared" | "cut" | "crossfade" | "blurScale" | "push" | "pushUp" | "whip" | "zoom" | "reveal";
 ```
 
 ### endcard
@@ -1482,6 +1485,60 @@ Small rounded label ("iPhone", "Web", "ChatGPT").
 | `icon?` | `ReactNode` |  |  |
 | `size?` | `number` | `0.028` |  |
 | `style?` | `CSSProperties` |  |  |
+
+### direction
+
+#### `<MotionTheme>`
+
+Set the timing, tracking and tilt of KineticText. Read the matching camera curve and arc with useMotionDirection().
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `direction` | `"precision" \| "editorial" \| "spatial" \| "playful"` |  |  |
+| `children` | `ReactNode` |  |  |
+
+#### `useMotionDirection()`
+
+Current motion preset. For a camera key use { easing: preset.move, arc: preset.arc }.
+
+```ts
+useMotionDirection() => { readonly duration: 0.52; readonly stagger: 0.026; readonly tracking: -0.045; readonly ease: EasingFn; readonly move: EasingFn; readonly arc: 0; readonly tilt: 0; } | { readonly duration: 0.76; readonly stagger: 0.045; readonly tracking: -0.065; readonly ease: EasingFn; readonly move: EasingFn; readonly arc: 0; readonly tilt: 0; } | { readonly duration: 0.68; readonly stagger: 0.032; readonly tracking: -0.05; readonly ease: EasingFn; readonly move: EasingFn; readonly arc: 0.13; readonly tilt: 7; } | { readonly duration: 0.6; readonly stagger: 0.04; readonly tracking: -0.035; readonly ease: EasingFn; readonly move: EasingFn; readonly arc: -0.18; readonly tilt: -9; }
+```
+
+#### `<KineticText>`
+
+Short masked headlines. Words wrap as units. Character mode preserves grapheme clusters. For connected scripts use words.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `text` | `string` |  |  |
+| `size?` | `number` | `.1` | Fraction of the short side. |
+| `split?` | `"words" \| "characters"` | `"words"` |  |
+| `delay?` | `Time` | `0` |  |
+| `duration?` | `Time` |  | Per word or character. |
+| `stagger?` | `Time` |  |  |
+| `easing?` | `EasingFn` |  |  |
+| `color?` | `string` |  |  |
+| `tracking?` | `[number, number]` |  | Start and end values in em. |
+| `weight?` | `number \| [number, number]` | `700` | A pair animates a variable font's weight. |
+
+#### type `MotionDirection`
+
+```ts
+export type MotionDirection = keyof typeof directions;
+```
+
+### shared
+
+#### `<SharedElement>`
+
+Match one axis-aligned box per id in neighboring Series scenes with kind="shared". Set dimensions on style and animate inside the wrapper.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `id` | `string` |  |  |
+| `style?` | `CSSProperties` |  |  |
+| `children` | `ReactNode` |  |  |
 
 ## Fonts (import from "fastmotion/fonts")
 

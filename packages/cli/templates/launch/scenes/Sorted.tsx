@@ -34,12 +34,12 @@ export function Sorted() {
       <Camera
         keys={[
           // Start cropped into the list so every row is readable…
-          { at: 0, focus: "inbox-list", dy: -0.04, fit: pick({ landscape: 0.86, vertical: 1.02 }) },
+          { at: 0, focus: "inbox-list", dy: -0.04, fit: pick({ landscape: 0.86, vertical: .91 }) },
           // …drift in slightly while tags land, then push into the row that matters.
-          { at: beat(1), focus: "inbox-list", dy: -0.04, fit: pick({ landscape: 0.9, vertical: 1.06 }), duration: beat(3.5) },
+          { at: beat(1), focus: "inbox-list", dy: -0.04, fit: pick({ landscape: 0.9, vertical: .94 }), duration: beat(3.5) },
           // Push onto the first row, leaning a little toward its tag (dx shifts the aim right).
           // Keep the whole row in frame: cropping words mid-way looks like a mistake.
-          { at: beat(5), focus: "first-row", dx: 0.08, fit: pick({ landscape: 1.15, vertical: 1.25 }), duration: beat(1.5) },
+          { at: beat(5), focus: "first-row", dx: 0.01, fit: 1, safeInset: .01, arc: .06, duration: beat(1.5) },
         ]}
       >
         <Center>{device}</Center>

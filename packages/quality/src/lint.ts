@@ -19,7 +19,7 @@ export type Severity = "error" | "warning";
 
 export interface Issue {
   severity: Severity;
-  rule: "hold" | "held-time" | "text-size" | "text-edge" | "css-animation" | "off-beat" | "thumb-text-size" | "thumb-words" | "thumb-badge" | "thumb-crop" | "thumb-contrast" | "thumb-filesize";
+  rule: "subject-crop" | "hold" | "held-time" | "text-size" | "text-edge" | "css-animation" | "off-beat" | "thumb-text-size" | "thumb-words" | "thumb-badge" | "thumb-crop" | "thumb-contrast" | "thumb-filesize";
   format: string;
   /** Set for issues in a thumbnail variant (its name). */
   thumbnail?: string;
@@ -63,7 +63,7 @@ export function pacingIssues(a: Analysis, format: string): Issue[] {
 }
 
 interface TextRun {
-  kind: "small" | "edge";
+  kind: "small" | "edge" | "subject";
   text: string;
   px: number;
   severity: Severity;
@@ -124,6 +124,10 @@ function textIssues(samples: Array<{ frame: number; result: PageCheckResult }>, 
     const severity: Severity = g.runs.some((r) => r.severity === "error") ? "error" : "warning";
     const names = g.runs.slice(0, 3).map((r) => `"${r.text}"`).join(", ") + (g.runs.length > 3 ? ` and ${g.runs.length - 3} more` : "");
     const when = `${fmt(at[0])}–${fmt(at[1])}`;
+    if (g.kind === "subject") {
+      return { severity, rule: "subject-crop", format, at, message: `Protected subject outside the frame (${when}): ${names}.`,
+        hint: "Set safeInset on the focused camera key, reduce the arc or reframe the subject." } satisfies Issue;
+    }
     if (g.kind === "small") {
       const pxs = g.runs.map((r) => r.px);
       const range = Math.min(...pxs) === Math.max(...pxs) ? `${pxs[0]}px` : `${Math.min(...pxs)}–${Math.max(...pxs)}px`;

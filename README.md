@@ -8,6 +8,22 @@ Use the Claude or ChatGPT subscription you already have: Claude Code or Codex wr
 
 > **Status: early (M4).** Done so far: the engine, the motion kit, fonts, the studio, beat-synced audio, the quality loop, and the agent skill with project templates.
 
+## Motion controls
+
+The [30-second release film](examples/gallery/update.tsx) demonstrates five additions in both 16:9 and 9:16. The scripted introduction uses the full display name “GPT-6.3 Astra” from the Codex model picker.
+
+- **Shared elements** carry a shape between scenes. Give each copy the same `SharedElement` id and connect the scenes with `<Series.Transition kind="shared" duration="0.8s" />`.
+- **Curved camera moves** use `arc` on a camera key. A value of `0.15` bends the path by 15% of the travel distance at its midpoint.
+- **Kinetic type** reveals masked words or individual characters and animates tracking and variable font weight.
+- **Motion presets** give `KineticText` four timing and typography styles. Choose `precision`, `editorial`, `spatial` or `playful` with `MotionTheme`.
+- **Framing checks** flag sustained crops of an `<Anchor protect>` in lint and review. Use `safeInset` on the camera key to leave room around the subject.
+
+Render the film from the repository root after installing dependencies and Chromium. The example pairs bundled effects with [Clementine](examples/gallery/clementine.m4a), an original 120 BPM score written for these cuts. Edit [the arrangement](examples/gallery/score.mjs) and run `node examples/gallery/score.mjs` to rebuild the music with FFmpeg.
+
+```bash
+node packages/cli/bin/fastmotion.js render examples/gallery/update.tsx --density 1 -o examples/gallery/out
+```
+
 ## Make a video with your agent
 
 ```bash

@@ -99,3 +99,47 @@ describe("soundtrack", () => {
   });
 });
 
+
+describe("release film", () => {
+  const film = path.resolve(path.dirname(entry), "../gallery/update.tsx");
+  let renderer: Renderer;
+  beforeAll(async () => { renderer = await Renderer.start(film); });
+  afterAll(async () => { await renderer?.close(); });
+
+  it("matches the two live boxes halfway through a shared transition, including backwards seeks", async () => {
+    const { results } = await renderer.inspect("landscape", [264, 340, 125, 264], () =>
+      Array.from(document.querySelectorAll("[data-fm-shared]"), el => {
+        const { x, y, width, height } = el.getBoundingClientRect();
+        return [x, y, width, height];
+      }), null);
+    const [mid, after, before, again] = results.map(r => r.result);
+    expect(mid).toHaveLength(2);
+    expect(again).toEqual(mid);
+    expect(after).toHaveLength(1);
+    expect(before).toHaveLength(1);
+    for (let i = 0; i < 4; i++) {
+      const expected = (before![0]![i]! + after![0]![i]!) / 2;
+      for (const rect of mid!) expect(Math.abs(rect[i]! - expected)).toBeLessThan(1);
+    }
+  });
+
+  it("keeps the protected headline inside the requested inset in both formats", async () => {
+    for (const format of ["vertical", "landscape"]) {
+      const { results } = await renderer.inspect(format, [1470], () => {
+        const r = document.querySelector("[data-fm-protect]")!.getBoundingClientRect();
+        return [r.left / innerWidth, r.right / innerWidth, r.top / innerHeight, r.bottom / innerHeight];
+      }, null);
+      const [left, right, top, bottom] = results[0]!.result;
+      expect(left).toBeCloseTo(.12, 3);
+      expect(right).toBeCloseTo(.88, 3);
+      expect(top).toBeGreaterThan(.12);
+      expect(bottom).toBeLessThan(.88);
+    }
+  });
+
+  it("renders the same masked glyphs and curved camera poses when scrubbing", async () => {
+    const { pngs } = await renderer.stills("vertical", [565, 903, 1150, 903, 565], .25);
+    expect(sha(pngs[0]!)).toBe(sha(pngs[4]!));
+    expect(sha(pngs[1]!)).toBe(sha(pngs[3]!));
+  });
+});

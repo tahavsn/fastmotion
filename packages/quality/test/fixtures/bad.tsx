@@ -1,6 +1,6 @@
 // Deliberately breaks every lint rule: tiny text, a CSS animation, a long hold, an off-beat cut.
 import { defineComposition, Fill, useFrame } from "@fastmotion/core";
-import { Series } from "@fastmotion/kit";
+import { Anchor, KineticText, Series } from "@fastmotion/kit";
 
 const beats = { bpm: 120, beats: Array.from({ length: 16 }, (_, i) => i * 0.5), downbeats: [0, 2, 4, 6], duration: 8 };
 
@@ -13,6 +13,10 @@ function Tiny() {
   return (
     <Fill style={{ background: "#fff", display: "grid", placeItems: "center" }}>
       <style>{`@keyframes spin { to { transform: rotate(360deg); } } .spin { animation: spin 1s linear infinite; animation-play-state: paused; }`}</style>
+      <Anchor id="offstage" protect style={{ position: "absolute", left: -200, width: 60, height: 60, transform: "scale(2)" }} />
+      <div style={{ position: "absolute", bottom: 20 }}>
+        <KineticText text="Masked" delay="4s" />
+      </div>
       <p style={{ fontSize: 5, color: "#111" }}>Fine print nobody can read</p>
       <div className="spin" style={{ width: 40, height: 40, background: "#f40" }} />
     </Fill>

@@ -26,3 +26,5 @@ export { Sticker, type StickerProps } from "./sticker.js";
 // Structure
 export { Series, planSeries, seriesDuration, useSceneBeats, type TransitionKind } from "./series.js";
 export { EndCard, Chip, type EndCardProps } from "./endcard.js";
+export { MotionTheme, useMotionDirection, KineticText, type MotionDirection, type KineticTextProps } from "./direction.js";
+export { SharedElement } from "./shared.js";

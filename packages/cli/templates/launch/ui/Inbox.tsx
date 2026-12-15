@@ -46,7 +46,7 @@ function Row({ mail, tagAt, size, id }: { mail: Mail; tagAt?: Time; size: number
       {tagAt !== undefined && <Tag label={mail.tag} color={mail.tagColor} at={tagAt} size={size} />}
     </div>
   );
-  return id ? <Anchor id={id}>{row}</Anchor> : row;
+  return id ? <Anchor id={id} protect>{row}</Anchor> : row;
 }
 
 /**

@@ -33,6 +33,10 @@ export interface CameraKey extends Partial<Pose> {
   dy?: number;
   /** Zoom so the anchor fills this fraction of the screen's width (overrides zoom). */
   fit?: number;
+  /** Bend the path perpendicular to travel. 0.15 bows by 15% of the distance at halfway. */
+  arc?: number;
+  /** Limit zoom to keep the focused box inside both axes at rest, before tilt. Fraction per edge, 0 to <0.5. */
+  safeInset?: number;
   duration?: Time;
   easing?: EasingFn;
 }
@@ -60,10 +64,10 @@ export const useAnchorRect = (id: string): AnchorRect | undefined => useContext(
 /** All anchors measured by the nearest Camera, in world space. */
 export const useAnchors = (): Record<string, AnchorRect> => useContext(CameraContext).anchors;
 
-/** Marks an element the camera or cursor can target by id. */
-export function Anchor({ id, children, style, inline }: { id: string; children?: ReactNode; style?: CSSProperties; inline?: boolean }) {
+/** Marks an element the camera or cursor can target by id. Set protect to lint the entire box for cropping, including during zooms. */
+export function Anchor({ id, children, style, inline, protect }: { id: string; protect?: boolean; children?: ReactNode; style?: CSSProperties; inline?: boolean }) {
   return (
-    <div data-fm-anchor={id} style={{ display: inline ? "inline-block" : undefined, ...style }}>
+    <div data-fm-anchor={id} data-fm-protect={protect || undefined} style={{ display: inline ? "inline-block" : undefined, ...style }}>
       {children}
     </div>
   );
@@ -127,7 +131,13 @@ export function Camera({ keys = [], children, perspective = 2200, style }: Camer
   const target = (k: CameraKey, prev: Pose): Pose => {
     const a = k.focus ? anchors[k.focus] : undefined;
     let zoom = k.zoom ?? prev.zoom;
-    if (a && k.fit) zoom = (width * k.fit) / a.w;
+    if (a && a.w > 0 && k.fit) zoom = (width * k.fit) / a.w;
+    if (a && k.safeInset !== undefined && a.w > 0 && a.h > 0) {
+      if (!(k.safeInset >= 0 && k.safeInset < .5)) throw new RangeError("Camera safeInset must be in [0, 0.5)");
+      const room = 1 - 2 * k.safeInset;
+      zoom = Math.min(zoom, width * room / (a.w * (1 + 2 * Math.abs(k.dx ?? 0))),
+        height * room / (a.h * (1 + 2 * Math.abs(k.dy ?? 0))));
+    }
     return {
       x: a ? a.x + a.w * (0.5 + (k.dx ?? 0)) : (k.x ?? prev.x),
       y: a ? a.y + a.h * (0.5 + (k.dy ?? 0)) : (k.y ?? prev.y),
@@ -149,9 +159,10 @@ export function Camera({ keys = [], children, perspective = 2200, style }: Camer
     const dur = i === 0 && start === 0 && k.duration === undefined ? 0 : Math.max(1, toFrames(k.duration ?? "0.7s", fps));
     const t = dur === 0 ? 1 : interpolate(frame, [start, start + dur], [0, 1], { easing: k.easing ?? Easing.inOut });
     // Interpolate zoom in log space, so zooming 1→4 feels even rather than front-loaded.
+    const bend = 4 * t * (1 - t) * (k.arc ?? 0);
     pose = {
-      x: pose.x + (dest.x - pose.x) * t,
-      y: pose.y + (dest.y - pose.y) * t,
+      x: pose.x + (dest.x - pose.x) * t - (dest.y - pose.y) * bend,
+      y: pose.y + (dest.y - pose.y) * t + (dest.x - pose.x) * bend,
       zoom: Math.exp(Math.log(pose.zoom) + (Math.log(dest.zoom) - Math.log(pose.zoom)) * t),
       rotateX: pose.rotateX + (dest.rotateX - pose.rotateX) * t,
       rotateY: pose.rotateY + (dest.rotateY - pose.rotateY) * t,

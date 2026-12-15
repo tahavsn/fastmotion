@@ -10,7 +10,7 @@ export interface PageCheckArgs {
 }
 
 export interface TextFinding {
-  kind: "small" | "edge";
+  kind: "small" | "edge" | "subject";
   text: string;
   /** Effective on-screen font size in stage px. */
   px: number;
@@ -65,6 +65,15 @@ export function pageCheck(args: PageCheckArgs): PageCheckResult {
     return e;
   };
 
+  // Check opted-in subjects even when zoomed or entirely outside the viewport.
+  for (const el of stage.querySelectorAll<HTMLElement>("[data-fm-protect]")) {
+    if (opacityOf(el) < .6) continue;
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    if (r.left < S.left - k || r.top < S.top - k || r.right > S.right + k || r.bottom > S.bottom + k)
+      out.text.push({ kind: "subject", text: el.dataset.fmAnchor!, px: 0, severity: "error" });
+  }
+
   const walker = document.createTreeWalker(stage, NodeFilter.SHOW_TEXT);
   const seen = new Set<Element>();
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -77,10 +86,14 @@ export function pageCheck(args: PageCheckArgs): PageCheckResult {
     range.selectNodeContents(el);
     const r = range.getBoundingClientRect();
     if (!text || r.width < 1 || r.height < 1) continue;
-    const x0 = (r.left - S.left) / k;
-    const y0 = (r.top - S.top) / k;
-    const x1 = x0 + r.width / k;
-    const y1 = y0 + r.height / k;
+    // Range includes translated glyphs still hidden below a masked word.
+    const mask = el.tagName === "SPAN" && getComputedStyle(el).overflow === "hidden"
+      ? el.getBoundingClientRect() : r;
+    const x0 = (Math.max(r.left, mask.left) - S.left) / k;
+    const y0 = (Math.max(r.top, mask.top) - S.top) / k;
+    const x1 = (Math.min(r.right, mask.right) - S.left) / k;
+    const y1 = (Math.min(r.bottom, mask.bottom) - S.top) / k;
+    if (x1 <= x0 || y1 <= y0) continue;
     if (x1 <= 0 || y1 <= 0 || x0 >= W || y0 >= H) continue; // fully off screen: not visible
     if (opacityOf(node.parentElement) < 0.6) continue; // fading in or out
 

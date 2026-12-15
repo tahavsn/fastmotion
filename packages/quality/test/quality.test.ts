@@ -45,6 +45,8 @@ describe("lintComposition", () => {
     const res = await lintComposition({ entry: path.join(here, "fixtures/bad.tsx") });
     const rules = new Set(res.issues.map((i) => i.rule));
     expect(rules).toContain("hold");
+    expect(rules).toContain("subject-crop");
+    expect(res.issues.some(i => i.message.includes("Masked"))).toBe(false);
     expect(rules).toContain("text-size");
     expect(rules).toContain("text-edge");
     expect(rules).toContain("css-animation");

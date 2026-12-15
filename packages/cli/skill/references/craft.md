@@ -21,6 +21,12 @@ The numbers here come from measuring the reference films and from tuning the kit
 
 **The flash montage is the one exception to the tempo.** Once per video you may cut every 4–5 frames for 1–3 seconds (`FlashCuts`) to show range: one character in twelve styles, one product in many settings. Set it up with a line first ("Say hello."), keep the subject in the same place in every shot, and come out of it into something calm.
 
+## Motion direction
+
+Use one `MotionTheme` around related scenes. Choose precision for compact UI, editorial for slower headlines, spatial for camera-led demos and playful for overshooting reveals. Keep brand tokens in `Theme`. A direction sets the defaults for `KineticText`. Read `const motion = useMotionDirection()` inside a descendant component and pass `arc: motion.arc, easing: motion.move` to selected camera keys.
+
+Use `<KineticText text="Ship today" split="characters" weight={[400, 750]} tracking={[0, -0.04]} />` for a short masked reveal. Choose a variable font for weight changes. Use word splits for connected scripts. Leave room for the widest tracking and check the frame where the final letter settles.
+
 ## Typography
 
 Sizes are fractions of the short side (`unit`), so they look the same in 16:9 and 9:16.
@@ -66,12 +72,15 @@ The camera is how you make UI readable and how you point at what matters.
 - Never move the camera while someone is reading a long line. Move between reads.
 - The cursor goes **inside** the same `<Camera>` as its targets. It keeps a constant on-screen size while the camera zooms.
 
+For a subject that must stay visible, mark `<Anchor id="result" protect>` and focus on it with `{ at: beat(2), focus: "result", fit: 1, safeInset: 0.06 }`. The inset caps zoom at the destination before 3D tilt. Check the middle of curved moves too. Lint reports sustained frame-boundary crossings as `subject-crop`, including during zooms. It does not detect occlusion by other layers.
+
 ## Transitions
 
 Use 3–4 kinds per video, and make them bigger at bigger story turns.
 
 | Kind | Means | Use for |
 |---|---|---|
+| `shared` | a shape carries across a cut | matching `SharedElement` ids, about 0.6–0.8s |
 | `cut` | the same thought continues | most scene changes, on the beat |
 | `blurScale` | a soft change of topic | after the hook, into the end card |
 | `crossfade` | calm continuity | slow, premium moments |
@@ -127,3 +136,9 @@ Overshoot is seasoning: bouncy for small objects (badges, tags, toasts), never f
 - Stock-template copy ("Revolutionize", "Seamless", "Unlock").
 - Uniform pacing. Vary scene lengths (4, 6, 8, 10 beats) the way the story needs.
 - A logo in the first second (save it for the reveal), and a 6-second end card.
+
+### Shared elements
+
+Wrap each endpoint in `<SharedElement id="mark" style={{ width: 240, height: 240 }}>`. Each scene can set its own position and dimensions. Put `<Series.Transition kind="shared" duration="0.7s" />` between the scenes. Both boxes move to the same interpolated rectangle while the scenes dissolve. Unmatched elements dissolve in place.
+
+Keep wrappers axis-aligned and free of transforms, with one instance per id per scene. Animate rotation inside the wrapper. Match aspect ratios to avoid stretching text. Use `useAbsoluteFrame()` for a rotation that spans the overlap. Fade other headlines away before the object crosses them.
